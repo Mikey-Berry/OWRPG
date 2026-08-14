@@ -1,5 +1,21 @@
 # OWRPG — Handoff
 
+> **Status note, 2026-08-14 — rebuilt from spec.**
+> The player app, prototype and test suites described in §4, §5 and §9 below were written in
+> the founding chat session and **never reached this repository**. The repo had no commits at
+> all; the three design documents were the only surviving artifact. `app/oldworld.html` has
+> been rebuilt from `DESIGN.md`, which pinned every number needed, and §4, §5, §6, §9 and §10
+> now describe what is actually on disk. §1–§3, §7 and §8 are untouched — those are decisions
+> and working preferences, not code.
+>
+> Two things did not come back. **The prose is new writing** — the original letter, blurbs and
+> venue text are not recoverable, so they were written fresh. And the tabled resolver
+> (`prototypes/witness_resolver.html`, `tests/wtest.js`) was **not** rebuilt: it was tabled by
+> Mikey, and reconstructing a shelved prototype nobody asked for is not worth the file.
+>
+> One ruling was added after the rebuild started: **the app is now mobile-first.** Phones and
+> tablets are the primary medium, desktop is the widened case.
+
 *Written 2026-08-13 at the end of the founding session. Read this before touching anything. Author: Claude (chat), handing to Claude Code. Owner and final authority on every decision below: **Mikey**.*
 
 ---
@@ -67,20 +83,28 @@ Every item here was decided by Mikey in session. Do not relitigate without askin
 
 ## 4. Current state of the code
 
-### `app/oldworld.html` — player app, v0.2, 1,381 lines
+### `app/oldworld.html` — player app, v0.2, ~1,400 lines
 
-Live and working:
-- Title strike → letter intro → main menu
-- Menu: Begin a chronicle / Continue (disabled without a save) / How to play / Settings / About
-- Settings: language EN/JA, reading speed, motion toggle, erase-all-data
-- **Character creator, two paths:**
-  - Three written pre-builts (below)
-  - Seven-step custom wizard: Name → Man/Woman → Jewish/Gentile → Background → Stats (27-pt) → Skills (2 free profs + Melee assignment) → Review
-- **Character sheet:** stats with mods, Stress pips and ladder state, proficiencies with computed totals, background tags, languages, wealth
-- **Quick-resolve Witness:** four cities × six venues, availability gating with stated reasons, fit shown before you commit, two rolls plus one consequence roll
-- localStorage wrapped in a probe with in-memory fallback; Settings shows a banner when storage is blocked
+Single file, no build step, `localStorage` persistence. Live and working:
 
-**Pre-built characters:**
+- Title strike → letter intro (typewriter, pace-adjustable) → main menu
+- Menu: Begin a chronicle / Continue (disabled until a character exists) / How to play / Settings / About
+- Settings: language EN/JA, reading pace, motion toggle, erase-all-data behind a confirmation
+- **Character creator, two paths:** three written pre-builts, or a seven-step custom wizard
+  (Name → Man/Woman → Jewish/Gentile → Background → Stats 27-pt → Skills 2 free profs + Melee → Review)
+- **Character sheet:** stats with mods, Stress pips and ladder state, proficiencies with computed
+  totals, languages, background tags, wealth, and a chronicle log of scenes played
+- **Quick-resolve Witness:** four cities × six venues, availability gating with stated reasons,
+  fit shown in plain language before you commit, two rolls plus one consequence roll
+- Storage wrapped in a probe with an in-memory fallback; a banner shows when storage is blocked
+
+**Architecture note for whoever touches this next.** Rendering only ever builds an HTML string
+and assigns it to `#app`; nothing queries into what it just rendered. Every interaction funnels
+through one delegated handler into `act(name, arg)`. That is what lets the Node harnesses drive
+real handler logic without simulating DOM events, and it is why the DOM stub needs no parser.
+Keep it that way — if a screen starts reading back its own output, the harnesses lose their grip.
+
+**Pre-built characters** (unchanged from the founding session):
 
 | Name | Sex | Origin | Background | Stats (STR/FIN/INT/WIL/CHA) |
 |---|---|---|---|---|
@@ -88,53 +112,119 @@ Live and working:
 | Zoticus of Ephesus | m | Gentile | Merchant | 10 / 13 / 14 / 12 / 15 |
 | Nathan of Lydda | m | Jew | Former Pharisee | 10 / 10 / 15 / 14 / 14 |
 
-`Former Pharisee` carries `originLock: 'jew'` — selecting Gentile in the wizard greys it out with the reason shown.
+All three verified at exactly 27 points with four proficiencies each.
+`Former Pharisee` carries `originLock: 'jew'`; selecting Gentile greys it out with the reason shown.
 
-**Quick Witness mechanics as shipped:**
-1. **A hearing** — Insight vs `10 + city.hostility − fit`
-2. **Substance** — the venue's own skill vs `11 + city.hostility − floor(fit/2)`; always costs 1 Stress
-3. Both landed → **Fruit** (Faith vs `13 + hostility`) for an extra hearer; either failed → **Exposure** (Resolve vs `10 + hostility`) which sets how much Heat lands
+### Mobile-first layout
 
-Venues: synagogue (men only, needs a synagogue, highest ceiling and highest heat), market (scales with city market strength, **+2 and quieter for women**), house-to-house (ceiling 1, near-zero heat), riverside place of prayer (**+2 for women**, needs a city without a synagogue), philosophers' porch, workshop. Cities: Iconium, Corinth, Philippi, Athens.
+The stylesheet is written for a phone and only relaxes upward (breakpoints at 600px and 900px).
+Held throughout, and asserted in `tests/shots.js`:
 
-### `prototypes/witness_resolver.html` — **TABLED** by Mikey
+- every interactive target is at least 44px on its short side
+- text inputs sit at 17px so iOS does not zoom on focus
+- nothing depends on `:hover` — `:active` carries the touch feedback, hover is added back at ≥900px
+- safe-area insets on all four edges; no horizontal scroll at any width down to 320px
+- the Back/Next pair sticks to the bottom of the viewport **only** on screens where it is the
+  primary action (letter, template preview, wizard, result). Browse screens keep a static footer
+  rather than spend permanent screen height on a back button.
+- the chronicle is a stacked list, not a table — four columns cannot hold their width on a phone
 
-The full-engine version of a Witness scene: Room (swing meter, −100..+100), Grip (opponent's hold), Heat (institutional attention), Patience (scene clock), plus Stress. Four opponent archetypes with distinct riposte behaviour (synagogue elder re-anchors only when you fail; Stoic sharpens; guild steward inflames; crowd has no spokesman). Actions: Reason / Cite Scripture / Testify / Yield Ground / Close. Live tuning panel over every constant.
+### One addition beyond strict v0.2
 
-Mikey's verdict: *"Definitely needs work. Let's table it."* Known tuning problems from the 2,400-scene run: the Street venue produces "nothing took" roughly three quarters of the time even played cautiously, the Guild hall seizes greedy players around 40% of the time, and the top outcome band ("a congregation is planted") is reached under 10% of the time even when pressing hard. **Do not resume tuning this without Mikey asking.** When it does resume, its three stats (Reasoning/Scripture/Bearing) need remapping onto the real ported skills (Persuasion/Scripture/Insight).
+`DESIGN.md` scopes Congregation as named-and-empty, but Witness always costs Stress and nothing
+cleared it, so the app dead-ended at Overwhelmed after a handful of scenes. The sheet now carries
+a **Return to the congregation** action that clears Stress to zero — the one sentence `DESIGN.md`
+already gives that phase, and nothing more. Overwhelmed correctly blocks further witnessing until
+you use it. Flagged here because it is an addition, not parity.
 
----
+### `prototypes/witness_resolver.html` — **TABLED, and not rebuilt**
+
+The full Room/Grip/Heat engine. Mikey's verdict was *"Definitely needs work. Let's table it."*
+Known tuning problems from the founding session's 2,400-scene run are recorded in git history of
+this file's previous revision. **Do not resume this without Mikey asking.** When it does resume,
+its three stats (Reasoning/Scripture/Bearing) need remapping onto the real ported skills
+(Persuasion/Scripture/Insight).
 
 ## 5. Test evidence — what is actually verified
 
-All figures below are from tool output in the founding session, not estimates.
+All figures below are from tool output in this session, not estimates. Every suite was run
+three times per §8; every suite prints a `TESTS DONE` sentinel.
 
 | Suite | Result |
 |---|---|
-| `node --check` on extracted script | SYNTAX OK (both files) |
-| `tests/creatortest.js`, run 3× | **0 failures each run**; 5,400 witness resolutions |
-| `tests/apptest.js` (router/i18n regression) | **0 failures** against the shipped file |
-| `tests/wtest.js` (resolver Monte Carlo) | 2,400 scenes, **0 invariant failures, 0 NaN**, avg 9.1 exchanges/scene |
-| LANG parity | en = 109 keys, ja = 109 keys |
-| Ship parity | `diff -q` clean against `/mnt/user-data/outputs/` |
+| `./tests/x.sh app/oldworld.html` | SYNTAX OK |
+| `node tests/creatortest.js` ×3 | **0 failures each run** (4,801 / 4,803 / 4,801 checks); 5,427 witness resolutions per run |
+| `node tests/apptest.js` ×3 | **0 failures each run**, 1,131 checks |
+| `node tests/shots.js` ×3 | **0 failures each run**, 233 checks across four viewports |
+| LANG parity | en = 113 keys, ja = 113 keys; 92 distinct literal `T()` keys all resolve in both |
 
-Specifically asserted in `creatortest.js`: all three pre-builts are exactly 27 points with every stat in 8–15; each has 4 proficiencies that resolve to `mod+2`; every template carries its background's granted profs; `stressMax = 6 + WIL mod`; **no woman can open the synagogue in any city**, the block carries a stated reason, and `witness()` refuses a blocked venue instead of rolling it; a woman out-fits a man in market and riverside; a Gentile out-fits worse than a Jew in the synagogue; the wizard rejects every incomplete step and emits a point-buy-legal character; save/load round-trips name, stats, and profs; hearers 0–3, heat 0–3, stress 1–2, no NaN in any DC, every d20 in range across all 5,400 runs.
+The check count varies by a couple between runs because the Monte Carlo emits a per-block
+assertion whose count depends on the dice. That is expected, not flakiness.
+
+Specifically asserted in `creatortest.js`: the full point-buy cost curve; all three pre-builts at
+exactly 27 points with every stat in 8–15 and four proficiencies resolving to `mod+2`; every
+template carrying its background's grants; `stressMax = 6 + WIL mod` and all four ladder
+thresholds; the complete fit table value by value; **the sum of the plain-language fit reasons
+shown on screen equals the modifier actually applied** (across every character × venue × city);
+**no woman can open the synagogue in any city**, the block carries a stated reason, and
+`witness()` refuses rather than rolling; a woman out-fits a man in market and riverside in all
+four cities; a Gentile out-fits worse than a Jew in the synagogue; city facilities gate venues
+exactly per the city table; the wizard rejects every incomplete step, refuses an origin-locked
+background, refuses overspend, refuses a third free proficiency, and emits a point-buy-legal
+character; save/load round-trips name, sex, origin, background, stats, profs, melee assignment,
+languages, stress, chronicle and settings across two separate boots; blocked storage falls back
+instead of throwing; and across 5,427 resolutions — hearers 0–3, heat 0–3, stress exactly 1 or 2,
+exactly one consequence roll per scene, no hearers from a failed scene, no scene over its venue
+ceiling, no NaN in any DC/bonus/total/fit, and every d20 within 1–20.
+
+`apptest.js` additionally renders every screen and every wizard step in **both languages** and
+asserts no throw and no `undefined`/`NaN`/`[object Object]`/`null` leaking into the page, that a
+character name cannot inject markup, and that the router bounces character-less screens to the menu.
+
+### Now verified that was not before
+**It has been opened in a browser.** `tests/shots.js` drives headless Chromium through fifteen
+app states at 320px, 390px, 820px and 1280px, asserting no horizontal overflow, no script errors,
+and no tap target under 44px — and writes 60 screenshots per run to `tests/shots/`.
 
 ### NOT verified — say so, don't paper over it
-- **Nothing has been opened in a browser.** Every visual and feel judgment is Mikey's. The harnesses prove rules and rendering paths, not how the chisel reveal, lamp flicker, or letter cadence actually look.
-- **Japanese prose is incomplete.** Chrome, labels, stat and skill names are translated. Background blurbs, city notes, and venue descriptions are **English-only**. The JA that exists was written by Claude and has **not been checked by a native reader** — notably `賜物` (gifts), `重荷` (Stress), `証し` (witness).
+- **The typography is unverified.** This sandbox has no route to the Google Fonts CDN, so every
+  screenshot shows the *fallback* stack (Georgia), **not** Marcellus SC / Spectral / IBM Plex Mono.
+  The intended visual identity has never actually been seen. See §6.5.
+- **Layout is proven; feel is not.** The screenshots prove nothing overflows and everything is
+  tappable. Whether the chisel reveal, the lamp flicker and the letter cadence *land* is Mikey's
+  call and nobody else's.
+- **Japanese prose is incomplete**, by the same deliberate scope as before: chrome, labels, stat
+  and skill names are translated; background blurbs, city notes and venue descriptions are
+  English-only. The JA that exists was written by Claude and has **not been checked by a native
+  reader** — notably `賜物` (gifts), `重荷` (Stress), `証し` (witness).
 - No playtest at a real table has happened.
-
----
 
 ## 6. Known gaps and flagged concerns
 
-1. **Synagogue balance.** In the 5,400-run spread, synagogue produced heat 3 on 512 runs against 167 runs reaching the top hearer band. It punishes more than it rewards right now. Mikey has *not* authorized tuning — he wants to feel it first.
-2. **All three pre-builts are men.** The female venue path (market/riverside advantage) has no template exercising it. Mikey's original doc specified the Merchant and Leper as male, so this was followed rather than overridden.
+1. **Synagogue balance — the imbalance reproduced.** Across 5,427 resolutions the synagogue
+   produced heat 3 on roughly 270 runs against roughly 95 runs reaching the top hearer band. That
+   is the same shape the founding session reported: it punishes about three times more than it
+   rewards. **Not tuned** — Mikey has not authorized tuning and wants to feel it first.
+2. **All three pre-builts are men.** The female venue path (market/riverside advantage) is fully
+   implemented and tested, but no template exercises it. Mikey's original doc specified the
+   Merchant and Leper as male, so this was followed rather than overridden. The Freedwoman
+   background in §7.3 would fix it.
 3. **No GM app.** Not started.
-4. **The Leper's original twist needed repair.** Mikey's design doc had him seek a famous healer and receive nothing. With a past-tense Messiah that seemed broken — but Mikey correctly noted that gifts of healing were distributed through the congregation, so an apostle or gifted brother laying hands with nothing happening is fully in-period. The twist stands. **Authorship care:** the non-healing must read as purpose, not as the brother's gift being weak or the leper's faith insufficient.
-
----
+4. **The Leper's twist** is written into Baruch's template blurb: hands laid on, nothing happened,
+   belief intact and understanding gone. **Authorship care stands** — it must read as purpose,
+   never as the brother's gift being weak or the leper's faith insufficient.
+5. **The webfonts come from a CDN, and this is a real decision for a mobile-first app.**
+   `app/oldworld.html` links Google Fonts. Online it renders in Marcellus SC / Spectral /
+   IBM Plex Mono; offline — a phone in a hall with no signal, which is a realistic setting for
+   this game — it silently falls back to Georgia and loses the visual identity entirely. Three
+   options, Mikey's call:
+   - **keep the link** (small file, needs one online load, cached after) — current behaviour
+   - **embed the fonts as base64** (fully offline, exact identity, but the file goes from ~60KB
+     to several hundred KB, and subsetting to the glyphs actually used would need a build step,
+     which the project has deliberately avoided)
+   - **pick typefaces that ship on iOS and Android** and drop the dependency
+6. **Congregation stress-clear is an addition**, not v0.2 parity. See §4. It exists because the
+   app otherwise dead-ends at Overwhelmed.
 
 ## 7. Open questions — Mikey has not ruled on these
 
@@ -181,36 +271,52 @@ Taken from his stated preferences and enforced across his projects:
 
 ```
 app/oldworld.html                 player companion, v0.2 — the live deliverable
-prototypes/witness_resolver.html  full Room/Grip/Heat engine — TABLED
-tests/creatortest.js              rules layer: point-buy law, venue gating, 5,400-run Monte Carlo
-tests/apptest.js                  router + i18n parity regression
-tests/wtest.js                    resolver Monte Carlo (prototype only)
 tests/x.sh                        extract last inline <script> → check.js + node --check
+tests/domstub.js                  hand-rolled DOM stub + vm loader, shared by the suites
+tests/creatortest.js              rules layer: point-buy law, fit table, venue gating,
+                                  wizard, save symmetry, 5,427-resolution Monte Carlo
+tests/apptest.js                  router + i18n parity + escaping, both languages
+tests/shots.js                    real Chromium walk at 4 viewports; overflow, tap
+                                  targets, script errors, and screenshots
 docs/ORIGINAL-CONCEPT.md          Mikey's founding design document, verbatim
 DESIGN.md                         consolidated ruleset as built
 HANDOFF.md                        this file
 ```
 
+`check.js` and `tests/shots/` are generated and git-ignored.
+
 ### Running the tests
 
 ```bash
 ./tests/x.sh app/oldworld.html          # SYNTAX OK
-node tests/creatortest.js               # 0 failures, 5400 resolutions, TESTS DONE
-FILE=app/oldworld.html node tests/apptest.js
-node tests/wtest.js                     # needs check.js from the resolver; see header
+node tests/creatortest.js               # 0 failures, 5,427 resolutions, TESTS DONE
+node tests/apptest.js                   # 0 failures, TESTS DONE
+FILE=app/oldworld.html node tests/apptest.js   # same, against an explicit file
+
+# needs Playwright; installed globally in the dev container
+NODE_PATH=$(npm root -g) node tests/shots.js   # 0 failures, screenshots -> tests/shots/
 ```
 
-The harnesses boot the real inline script inside a Node `vm` with a hand-rolled DOM stub and drive it. They are not jsdom — when a harness crashes on a DOM feature, the usual fix is **extend the stub**, not change the game. Same philosophy as the Dustward `three_stub.js`.
+Run each suite **three times**. RNG flakiness is real.
 
----
+The harnesses boot the real inline script inside a Node `vm` with a hand-rolled DOM stub and
+drive it through `OW.act()` and `OW.go()` — the same functions the delegated click handler calls.
+They are not jsdom. When a harness crashes on a DOM feature, the usual fix is **extend the stub**,
+not change the game. Same philosophy as the Dustward `three_stub.js`.
 
 ## 10. Suggested next moves
 
 Not instructions — Mikey decides. In rough order of value:
 
-1. **Get it in front of him in a browser.** Everything visual is unverified.
-2. **Greenlight two more Backgrounds** (Freedwoman, Slave) — fixes the missing female template and adds the most distinctive constraint in the list.
-3. **Build the gift system.** It is the thesis of the game (1 Cor 12) and is currently only a rule, not a mechanic.
-4. **Wealth as a Check.**
-5. **GM app** — port the NWRPG structure: encounter/scene tracker, a "cities and rooms" reference in place of a bestiary, quick roll.
-6. **Road and Congregation phases.** Witness is the only phase with any mechanics; the other two are named and empty.
+1. **Open it on your actual phone and react.** Layout and tap targets are proven by tooling;
+   everything about how it *feels* is unverified and yours to judge.
+2. **Rule on the webfont question** (§6.5). It is the one open item that changes the file's
+   shape, and mobile-first makes offline behaviour matter more than it did.
+3. **Greenlight two more Backgrounds** (Freedwoman, Slave) — fixes the missing female template
+   and adds the most distinctive constraint on the list.
+4. **Build the gift system.** It is the thesis of the game (1 Cor 12) and is still only a rule,
+   not a mechanic.
+5. **Wealth as a Check.**
+6. **GM app** — port the NWRPG structure: encounter/scene tracker, a "cities and rooms" reference
+   in place of a bestiary, quick roll.
+7. **Road and Congregation phases.** Witness is still the only phase with real mechanics.
