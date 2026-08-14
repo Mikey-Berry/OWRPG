@@ -34,6 +34,8 @@ The only track. There is no HP.
 | Rattled | `max − 1` | critical failure on 1–3, Will saves come hard |
 | Overwhelmed | at `max` | must step back from the scene |
 
+At Overwhelmed the app refuses to open a Witness scene until Stress is cleared in Congregation.
+
 **Faith is not this bar.** Faith sets the ceiling and gates recovery; it moves over an arc, awarded by the GM, never within a scene.
 
 ## Skills
@@ -126,11 +128,33 @@ Fit adjusts both DCs and is shown on the venue card, in plain language, before t
 
 ## The three phases
 
-Only Witness has mechanics. The other two are named, scoped, and empty.
+Witness is the only phase with real mechanics.
 
 - **Road** — distance, weather, papers, bandits, shipwreck. Physical stats and Wealth answer here.
+  **Named and empty.**
 - **Witness** — above.
-- **Congregation** — Stress clears, gifts get used on each other, assignments come, relationships form.
+- **Congregation** — Stress clears, gifts get used on each other, assignments come, relationships
+  form. Only the first clause is built: the sheet carries a **Return to the congregation** action
+  that clears Stress to zero. It exists because Witness always costs Stress and nothing else
+  releases it, so without this the app dead-ends at Overwhelmed. Everything else in this phase is
+  unbuilt.
+
+## The chronicle
+
+Every resolved Witness scene is recorded on the character — city, venue, hearers, heat — and
+persists with the save. Display only; nothing reads back from it yet. Heat does **not** accumulate
+against a city, because `DESIGN.md` specifies no rule for what accumulated Heat would do.
+
+## Presentation
+
+Mobile-first. Phones and tablets are the primary medium; desktop is the widened case. The
+stylesheet is written for a narrow touch screen and only relaxes upward, at 600px and 900px.
+Every interactive target is at least 44px on its short side, text inputs sit at 17px so iOS does
+not zoom on focus, and nothing depends on `:hover`. Verified down to 320px by `tests/shots.js`.
+
+Typefaces are Marcellus SC, Spectral and IBM Plex Mono, **loaded from a CDN** — offline the app
+falls back to a local serif stack and loses the visual identity. See `HANDOFF.md` §6.5; this is
+an open decision.
 
 ## Gifts
 

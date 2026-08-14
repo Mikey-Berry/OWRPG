@@ -1,0 +1,8 @@
+# extracted by tests/x.sh for node --check
+check.js
+
+# browser walk output
+tests/shots/
+
+node_modules/
+.DS_Store

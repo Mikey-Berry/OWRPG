@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Old World RPG — Player Companion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus+SC&family=Spectral:ital,wght@0,300;0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ---------------------------------------------------------------
+   Old World RPG — player companion
+
+   Palette: basalt / limestone / Tyrian purple / bronze.
+   Authentic over campy. No pixel art, no JRPG chrome.
+
+   MOBILE FIRST. Phones and tablets are the primary medium; desktop
+   is the widened case. Every rule below is written for a narrow
+   touch screen, and the media queries only ever scale up.
+
+   Touch rules held throughout:
+     - every interactive target is at least 44px on its short side
+     - text inputs sit at 17px so iOS does not zoom on focus
+     - nothing depends on :hover; :active carries the feedback
+     - the primary Back/Next pair sticks to the bottom of the
+       viewport so a long screen never hides its own controls
+   --------------------------------------------------------------- */
+:root{
+  --basalt:#101216;
+  --basalt-2:#171a21;
+  --basalt-3:#1f232c;
+  --limestone:#e8dfcc;
+  --limestone-dim:#b3a992;
+  --limestone-faint:#7b7360;
+  --tyrian:#6d1f47;
+  --tyrian-lit:#8d2a5c;
+  --bronze:#bf8f4a;
+  --bronze-lit:#d9ab68;
+  --ink:#0a0b0d;
+  --rule:#2c313b;
+  --good:#7fa66a;
+  --bad:#c4634a;
+  --tap:44px;
+  --gutter:16px;
+  --display:"Marcellus SC", Georgia, "Times New Roman", serif;
+  --body:"Spectral", Georgia, "Times New Roman", serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+*{box-sizing:border-box;}
+html{
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+}
+html,body{margin:0; padding:0;}
+body{
+  background:var(--basalt);
+  color:var(--limestone);
+  font-family:var(--body);
+  font-size:17px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+  min-height:100dvh;
+  overflow-x:hidden;
+  overflow-wrap:break-word;
+  -webkit-tap-highlight-color:rgba(191,143,74,.18);
+}
+body::before{
+  content:"";
+  position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(109,31,71,.18), transparent 60%),
+    radial-gradient(90% 60% at 50% 110%, rgba(191,143,74,.08), transparent 60%);
+}
+#stage{
+  position:relative; z-index:1;
+  max-width:780px; margin:0 auto;
+  padding:calc(18px + env(safe-area-inset-top)) calc(var(--gutter) + env(safe-area-inset-right))
+          calc(28px + env(safe-area-inset-bottom)) calc(var(--gutter) + env(safe-area-inset-left));
+}
+
+h1,h2,h3{font-family:var(--display); font-weight:400; letter-spacing:.04em; margin:0 0 .5em;}
+h1{font-size:1.9rem; line-height:1.18;}
+h2{font-size:1.28rem; line-height:1.3;}
+h3{font-size:1rem; color:var(--bronze-lit); letter-spacing:.08em;}
+p{margin:0 0 .9em;}
+p:last-child{margin-bottom:0;}
+a{color:var(--bronze-lit);}
+ul{margin:0 0 .9em; padding-left:20px;}
+
+.mono{font-family:var(--mono);}
+.dim{color:var(--limestone-dim);}
+.faint{color:var(--limestone-faint); font-size:.9rem;}
+.good{color:var(--good);} .bad{color:var(--bad);}
+.center{text-align:center;}
+.rule{height:1px; background:var(--rule); border:0; margin:20px 0;}
+.stack > * + *{margin-top:10px;}
+/* ---- the chronicle log --------------------------------------- */
+.log{list-style:none; margin:0; padding:0;}
+.log li{
+  display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline;
+  gap:2px 14px; padding:10px 0; border-bottom:1px solid var(--rule);
+}
+.log li:last-child{border-bottom:0; padding-bottom:0;}
+.log .where{flex:1 1 58%; min-width:0; line-height:1.4;}
+.log .tally{display:flex; gap:14px; font-family:var(--mono); font-size:.8rem; white-space:nowrap;}
+
+/* ---- buttons ------------------------------------------------- */
+button{
+  font-family:inherit; font-size:inherit; color:inherit;
+  background:none; border:0; cursor:pointer;
+  touch-action:manipulation;
+}
+.btn{
+  display:block; width:100%; text-align:left;
+  min-height:var(--tap);
+  padding:14px 16px;
+  background:var(--basalt-2);
+  border:1px solid var(--rule);
+  border-left:3px solid var(--tyrian);
+  color:var(--limestone);
+  transition:background .14s ease, border-color .14s ease;
+}
+.btn:active:not(:disabled){background:var(--basalt-3); border-left-color:var(--bronze);}
+.btn:disabled{opacity:.45; cursor:not-allowed;}
+.btn.sel{border-left-color:var(--bronze); background:var(--basalt-3); box-shadow:inset 0 0 0 1px rgba(191,143,74,.35);}
+.btn .t{font-family:var(--display); letter-spacing:.05em;}
+.btn .s{display:block; font-size:.88rem; color:var(--limestone-dim); margin-top:3px; line-height:1.45;}
+.btn .s.why{color:var(--bad);}
+
+.btn-row{display:flex; gap:10px; flex-wrap:wrap;}
+.btn-row .btn{width:auto; flex:1 1 42%; text-align:center;}
+
+.btn-sm{
+  min-height:var(--tap);
+  padding:11px 16px;
+  border:1px solid var(--rule);
+  background:var(--basalt-2);
+  font-family:var(--display); font-size:.95rem; letter-spacing:.05em;
+  color:var(--limestone-dim);
+  flex:1 1 auto;
+  transition:background .14s ease, border-color .14s ease, color .14s ease;
+}
+.btn-sm:active:not(:disabled){color:var(--limestone); border-color:var(--bronze); background:var(--basalt-3);}
+.btn-sm:disabled{opacity:.38; cursor:not-allowed;}
+.btn-sm.on{color:var(--ink); background:var(--bronze); border-color:var(--bronze);}
+.btn-sm.wide{display:block; width:100%; margin-top:12px; padding:14px 16px; font-size:1rem; color:var(--limestone);}
+.btn-sm.wide:active{background:var(--tyrian); border-color:var(--tyrian-lit); color:var(--limestone);}
+
+/* The trailing Back/Next pair rides the bottom of the viewport so a
+   long screen never scrolls its own controls out of reach. */
+.actions{
+  position:sticky;
+  bottom:0;
+  z-index:5;
+  margin-top:14px;
+  padding:12px 0 calc(6px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg, rgba(16,18,22,0) 0%, var(--basalt) 30%);
+}
+.actions .btn-sm{flex:1 1 0; min-width:0;}
+
+/* An even grid, so a set of four never leaves one stretched alone. */
+.btn-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px;}
+.btn-grid .btn-sm{width:100%;}
+
+/* ---- panels -------------------------------------------------- */
+.panel{background:var(--basalt-2); border:1px solid var(--rule); padding:16px;}
+.panel + .panel{margin-top:10px;}
+.tag{
+  display:inline-block; font-family:var(--mono); font-size:.72rem; letter-spacing:.08em;
+  text-transform:uppercase; padding:4px 9px; margin:0 5px 5px 0;
+  border:1px solid var(--rule); color:var(--limestone-dim);
+}
+.tag.bronze{border-color:rgba(191,143,74,.5); color:var(--bronze-lit);}
+
+/* ---- title --------------------------------------------------- */
+.title-wrap{padding:14vh 0 0; text-align:center;}
+.title-wrap .mark{font-family:var(--display); font-size:clamp(2rem,11vw,3.2rem); letter-spacing:.12em; line-height:1.1;}
+.title-wrap .sub{font-family:var(--mono); font-size:.72rem; letter-spacing:.26em; text-transform:uppercase; color:var(--bronze); margin-top:14px;}
+.title-wrap .btn-sm{max-width:280px; margin:0 auto;}
+.strike{animation:strike .55s cubic-bezier(.2,.9,.3,1) both;}
+@keyframes strike{
+  0%{opacity:0; transform:scale(1.08); filter:blur(7px);}
+  55%{opacity:1; filter:blur(0);}
+  70%{transform:scale(.995);}
+  100%{opacity:1; transform:scale(1);}
+}
+
+/* ---- letter -------------------------------------------------- */
+.letter{
+  background:linear-gradient(180deg,#1b1a17,#171612);
+  border:1px solid #2e2a22; border-top:2px solid var(--bronze);
+  padding:22px 20px;
+  font-size:1.02rem; line-height:1.8;
+  white-space:pre-wrap;
+  min-height:46vh;
+}
+.caret{color:var(--bronze); animation:blink 1.1s steps(1) infinite;}
+@keyframes blink{50%{opacity:0;}}
+
+/* The in-app Motion toggle and the OS setting both cut animation. */
+.no-motion .strike,.no-motion .caret{animation:none;}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important; transition:none !important; scroll-behavior:auto !important;}
+}
+
+/* ---- stats --------------------------------------------------- */
+.grid-stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(98px,1fr)); gap:8px;}
+.stat{background:var(--basalt-2); border:1px solid var(--rule); padding:10px 8px; text-align:center;}
+.stat .k{font-family:var(--mono); font-size:.7rem; letter-spacing:.14em; color:var(--bronze);}
+.stat .v{font-family:var(--display); font-size:1.7rem; line-height:1.1; margin:2px 0;}
+.stat .m{font-family:var(--mono); font-size:.82rem; color:var(--limestone-dim);}
+.stat .nm{font-size:.76rem; color:var(--limestone-dim); line-height:1.3;}
+.stepper{display:flex; align-items:center; justify-content:center; gap:8px; margin-top:8px;}
+.stepper button{
+  width:var(--tap); height:var(--tap);
+  line-height:1; font-size:1.15rem;
+  border:1px solid var(--rule);
+  background:var(--basalt-3); color:var(--limestone);
+  font-family:var(--mono);
+}
+.stepper button:active:not(:disabled){border-color:var(--bronze); color:var(--bronze-lit); background:var(--tyrian);}
+.stepper button:disabled{opacity:.26; cursor:not-allowed;}
+
+/* ---- stress -------------------------------------------------- */
+.pips{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 8px;}
+.pip{width:20px; height:20px; border:1px solid var(--rule); background:var(--basalt);}
+.pip.on{background:var(--tyrian); border-color:var(--tyrian-lit);}
+.ladder{font-family:var(--mono); font-size:.82rem; letter-spacing:.03em; line-height:1.5;}
+.ladder.s0{color:var(--limestone-dim);}
+.ladder.s1{color:var(--bronze-lit);}
+.ladder.s2{color:#d08a55;}
+.ladder.s3{color:var(--bad);}
+
+/* ---- skills -------------------------------------------------- */
+.skillgroup{margin-bottom:14px;}
+.skillgroup:last-child{margin-bottom:0;}
+.skillgroup h3{margin-bottom:7px;}
+.skills{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:6px;}
+.skill{
+  display:flex; justify-content:space-between; align-items:center; gap:8px;
+  min-height:var(--tap);
+  padding:8px 12px;
+  border:1px solid transparent; background:var(--basalt-2);
+}
+.skill.prof{border-color:rgba(191,143,74,.42);}
+.skill.pick{cursor:pointer; touch-action:manipulation;}
+.skill.pick:active{border-color:var(--bronze); background:var(--basalt-3);}
+.skill.granted{opacity:.7;}
+.skill .n{font-size:.95rem; line-height:1.3;}
+.skill .tot{font-family:var(--mono); font-size:.92rem; color:var(--bronze-lit);}
+
+/* ---- rolls and outcomes -------------------------------------- */
+.roll{
+  display:flex; justify-content:space-between; align-items:baseline; gap:10px;
+  padding:10px 0; border-bottom:1px solid var(--rule);
+  font-family:var(--mono); font-size:.88rem;
+}
+.roll:last-child{border-bottom:0;}
+.roll .lbl{font-family:var(--body); font-size:1rem;}
+.roll .num{white-space:nowrap;}
+.outcome{border-left:3px solid var(--bronze); padding:14px 16px; background:var(--basalt-2); margin-top:14px;}
+.crumb{font-family:var(--mono); font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; color:var(--limestone-faint); margin-bottom:12px; line-height:1.5;}
+.banner{border:1px solid var(--bad); border-left:3px solid var(--bad); padding:12px 14px; margin-bottom:14px; font-size:.92rem;}
+
+/* ---- forms --------------------------------------------------- */
+input[type=text]{
+  width:100%;
+  min-height:var(--tap);
+  padding:12px 13px;
+  background:var(--basalt); color:var(--limestone);
+  border:1px solid var(--rule);
+  font-family:var(--body);
+  font-size:17px;               /* 17px keeps iOS from zooming on focus */
+  border-radius:0;
+  -webkit-appearance:none;
+  appearance:none;
+}
+input[type=text]:focus{outline:0; border-color:var(--bronze);}
+.field-label{
+  font-family:var(--mono); font-size:.72rem; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--limestone-faint);
+  display:block; margin-bottom:8px; line-height:1.5;
+}
+.steps{display:flex; gap:4px; margin-bottom:16px;}
+.steps i{flex:1 1 0; min-width:0; height:3px; background:var(--rule); font-size:0;}
+.steps i.done{background:var(--bronze);}
+.steps i.now{background:var(--tyrian-lit);}
+
+/* ---- wider screens ------------------------------------------- */
+/* Everything above is the phone. From here the layout only relaxes. */
+@media (min-width:600px){
+  :root{--gutter:22px;}
+  body{font-size:17px; line-height:1.62;}
+  h1{font-size:2.1rem;}
+  h2{font-size:1.35rem;}
+  #stage{padding-top:28px; padding-bottom:64px;}
+  .panel{padding:18px 20px;}
+  .letter{padding:30px 30px 24px; font-size:1.04rem; line-height:1.85; min-height:44vh;}
+  .btn-row .btn{flex:1 1 auto; min-width:130px;}
+  .stack > * + *{margin-top:14px;}
+  .grid-stats{gap:10px;}
+  .stat{padding:11px 12px;}
+  .skills{grid-template-columns:repeat(auto-fit,minmax(178px,1fr));}
+  .btn-sm.wide{width:auto; min-width:200px;}
+  .btn-grid{grid-template-columns:repeat(4,1fr);}
+  /* With room to scroll, the action bar no longer needs to follow. */
+  .actions{position:static; padding:0; background:none;}
+}
+@media (min-width:900px){
+  .btn:hover:not(:disabled){background:var(--basalt-3); border-left-color:var(--bronze);}
+  .btn-sm:hover:not(:disabled){color:var(--limestone); border-color:var(--bronze);}
+  .stepper button:hover:not(:disabled){border-color:var(--bronze); color:var(--bronze-lit);}
+  .skill.pick:hover{border-color:var(--bronze);}
+  .btn-sm.wide:hover{background:var(--tyrian); border-color:var(--tyrian-lit); color:var(--limestone);}
+}
+</style>
+</head>
+<body>
+<div id="stage"><div id="app"></div></div>
+
+<script>
+/* =================================================================
+   Old World RPG — player companion, v0.2
+   Single file, no build step. Rules per DESIGN.md.
+
+   Structure:
+     1  rules data          6  render helpers
+     2  pure rules          7  screens
+     3  i18n                8  act() dispatch
+     4  state               9  router + boot
+     5  persistence        10  export
+
+   Testability: every screen renders by assigning a built HTML string
+   to #app. Nothing ever queries into what it just rendered. All
+   interaction funnels through act(name, arg), which the Node
+   harnesses call directly -- so tests drive real handler logic
+   without simulating DOM events.
+   ================================================================= */
+(function (root) {
+'use strict';
+
+/* ---------------- 1. rules data ---------------- */
+
+var STATS = [
+  { key:'STR', en:'Strength',  ja:'筋力', gov:'carrying, hauling, holding on' },
+  { key:'FIN', en:'Finesse',   ja:'技巧', gov:'hands, footing, quiet work' },
+  { key:'INT', en:'Intellect', ja:'知力', gov:'letters, memory, argument' },
+  { key:'WIL', en:'Will',      ja:'意志', gov:'nerve, faith, what you can carry' },
+  { key:'CHA', en:'Charisma',  ja:'魅力', gov:"bearing, warmth, a room's ear" }
+];
+
+var POINT_COST = { 8:0, 9:1, 10:2, 11:3, 12:4, 13:5, 14:7, 15:9 };
+var POINT_POOL = 27, STAT_MIN = 8, STAT_MAX = 15, PROF_BONUS = 2, FREE_PROFS = 2;
+
+/* Twenty skills. Melee carries stat:null and resolves through
+   character.meleeStat, assigned at creation to STR or FIN. */
+var SKILLS = [
+  { key:'athletics',     stat:'STR',  en:'Athletics',     ja:'運動' },
+  { key:'might',         stat:'STR',  en:'Might',         ja:'剛力' },
+  { key:'endurance',     stat:'STR',  en:'Endurance',     ja:'耐久' },
+  { key:'brawl',         stat:'STR',  en:'Brawl',         ja:'格闘' },
+  { key:'stealth',       stat:'FIN',  en:'Stealth',       ja:'隠密' },
+  { key:'sleight',       stat:'FIN',  en:'Sleight',       ja:'早業' },
+  { key:'reflex',        stat:'FIN',  en:'Reflex',        ja:'反射' },
+  { key:'ranged',        stat:'FIN',  en:'Ranged',        ja:'射撃' },
+  { key:'scripture',     stat:'INT',  en:'Scripture',     ja:'聖句' },
+  { key:'investigation', stat:'INT',  en:'Investigation', ja:'調査' },
+  { key:'craft',         stat:'INT',  en:'Craft',         ja:'工作' },
+  { key:'nature',        stat:'INT',  en:'Nature',        ja:'自然' },
+  { key:'resolve',       stat:'WIL',  en:'Resolve',       ja:'気力' },
+  { key:'perception',    stat:'WIL',  en:'Perception',    ja:'知覚' },
+  { key:'faith',         stat:'WIL',  en:'Faith',         ja:'信仰' },
+  { key:'persuasion',    stat:'CHA',  en:'Persuasion',    ja:'説得' },
+  { key:'deception',     stat:'CHA',  en:'Deception',     ja:'欺瞞' },
+  { key:'performance',   stat:'CHA',  en:'Performance',   ja:'演技' },
+  { key:'insight',       stat:'CHA',  en:'Insight',       ja:'洞察' },
+  { key:'melee',         stat:null,   en:'Melee',         ja:'白兵' }
+];
+
+var WEALTH = [
+  { key:'destitute',   en:'Destitute',   ja:'極貧' },
+  { key:'poor',        en:'Poor',        ja:'貧しい' },
+  { key:'modest',      en:'Modest',      ja:'つつましい' },
+  { key:'comfortable', en:'Comfortable', ja:'ゆとりある' },
+  { key:'rich',        en:'Rich',        ja:'富裕' }
+];
+
+/* Background blurbs and tags are English-only. See HANDOFF.md 5 --
+   the JA layer covers chrome, labels, stat and skill names only. */
+var BACKGROUNDS = [
+  {
+    key:'leper', en:'Leper', ja:'らい病を患う者',
+    wealth:'destitute', grants:['endurance','faith'], originLock:null,
+    blurb:'You call out before you are seen, and the road empties. Ostracism is a position, not an absence of one: you know which doors are barred, which are merely shut, and who leaves food on the wall at dusk. You are also a logistics problem for anyone who walks with you, and everyone knows it.',
+    tags:['Unclean','Outside the camp','Knows the back roads']
+  },
+  {
+    key:'merchant', en:'Traveling merchant', ja:'旅の商人',
+    wealth:'rich', grants:['persuasion','insight'], originLock:null,
+    blurb:'You have crossed the same four provinces since you were a boy, and you know what a cargo is worth in each of them. Ledgers, letters of credit, a name that opens a warehouse. What you do not yet know is what any of it is for, or what your brothers will say when the accounting changes.',
+    tags:['Letters of credit','Known in four ports','Family that expects a return']
+  },
+  {
+    key:'pharisee', en:'Former Pharisee', ja:'元パリサイ人',
+    wealth:'modest', grants:['scripture','investigation'], originLock:'jew',
+    blurb:'You held the text so tightly that your hands shaped it. Now you are reading it again and it will not sit where you put it. The synagogue still gives you the floor out of habit. The brothers still watch your hands.',
+    tags:['Trained in the Law','Watched by both sides','Still has the floor']
+  }
+];
+
+var VENUES = [
+  { key:'synagogue', en:'The synagogue', ja:'会堂',
+    skill:'scripture', baseHeat:2, ceiling:3, needs:'synagogue', menOnly:true,
+    blurb:'Standing to read before an assembly. The highest reach in any city, and the fastest way to be remembered by people who keep records.' },
+  { key:'market', en:'The marketplace', ja:'市場',
+    skill:'persuasion', baseHeat:1, ceiling:2, needs:null, menOnly:false,
+    blurb:'Trade talk that turns. Loud, crowded, and easy to leave.' },
+  { key:'house', en:'House to house', ja:'家から家へ',
+    skill:'insight', baseHeat:0, ceiling:1, needs:null, menOnly:false,
+    blurb:'One doorway at a time. Almost nothing reaches you here, and almost nothing carries.' },
+  { key:'riverside', en:'Place of prayer by the river', ja:'川辺の祈り場',
+    skill:'faith', baseHeat:0, ceiling:2, needs:'riverside', menOnly:false,
+    blurb:'Where there is no synagogue, the devout gather at the water. Quiet, receptive, and largely women.' },
+  { key:'porch', en:"The philosophers' porch", ja:'哲学者の柱廊',
+    skill:'investigation', baseHeat:0, ceiling:2, needs:'porch', menOnly:false,
+    blurb:'They will hear anything once and believe none of it. Argument is the local currency and they are not paying attention to Rome.' },
+  { key:'workshop', en:'The workshop', ja:'仕事場',
+    skill:'craft', baseHeat:1, ceiling:2, needs:'workshop', menOnly:false,
+    blurb:'Hands busy, hours long, nobody in a hurry. The guild notices who talks while they work.' }
+];
+
+var CITIES = [
+  { key:'iconium', en:'Iconium', ja:'イコニオム',
+    synagogue:true, market:1, porch:false, riverside:false, workshop:false, hostility:2,
+    note:'A hard city. The assembly is divided and both halves are watching the door.' },
+  { key:'corinth', en:'Corinth', ja:'コリント',
+    synagogue:true, market:2, porch:false, riverside:false, workshop:true, hostility:1,
+    note:'Two harbours and everything that comes with them. Nobody here is scandalised by anything.' },
+  { key:'philippi', en:'Philippi', ja:'ピリピ',
+    synagogue:false, market:1, porch:false, riverside:true, workshop:true, hostility:2,
+    note:'A Roman colony proud of it. Too few Jews for a synagogue; the devout meet at the water.' },
+  { key:'athens', en:'Athens', ja:'アテネ',
+    synagogue:true, market:2, porch:true, riverside:false, workshop:false, hostility:0,
+    note:'Everyone will listen and nobody will move. Novelty is cheap and conviction is expensive.' }
+];
+
+var LANGUAGES = {
+  aramaic: { en:'Aramaic', ja:'アラム語' },
+  hebrew:  { en:'Hebrew',  ja:'ヘブライ語' },
+  greek:   { en:'Koine Greek', ja:'コイネー・ギリシャ語' },
+  latin:   { en:'Latin',   ja:'ラテン語' }
+};
+
+/* Origin-derived languages. Templates override with their own sets. */
+var ORIGIN_LANGS = {
+  jew:     [{ k:'aramaic', level:'mastered' }, { k:'hebrew', level:'familiar' }],
+  gentile: [{ k:'greek', level:'mastered' }]
+};
+
+var TEMPLATES = [
+  {
+    key:'baruch', name:'Baruch of Iconium', sex:'m', origin:'jew', background:'leper',
+    stats:{ STR:9, FIN:11, INT:14, WIL:15, CHA:14 },
+    profs:['endurance','faith','scripture','perception'], meleeStat:'STR',
+    langs:[{k:'aramaic',level:'mastered'},{k:'hebrew',level:'familiar'}],
+    blurb:'He went to a brother with a gift of healing, and the hands came down on him, and nothing happened. He has not stopped believing. He has stopped understanding, which is worse and more interesting.'
+  },
+  {
+    key:'zoticus', name:'Zoticus of Ephesus', sex:'m', origin:'gentile', background:'merchant',
+    stats:{ STR:10, FIN:13, INT:14, WIL:12, CHA:15 },
+    profs:['persuasion','insight','craft','deception'], meleeStat:'FIN',
+    langs:[{k:'greek',level:'mastered'},{k:'aramaic',level:'familiar'},{k:'latin',level:'familiar'}],
+    blurb:'He can price anything, which is the problem. Two brothers and a widowed sister-in-law hold shares in a house he is slowly giving away, and none of them have been told.'
+  },
+  {
+    key:'nathan', name:'Nathan of Lydda', sex:'m', origin:'jew', background:'pharisee',
+    stats:{ STR:10, FIN:10, INT:15, WIL:14, CHA:14 },
+    profs:['scripture','investigation','persuasion','resolve'], meleeStat:'STR',
+    langs:[{k:'aramaic',level:'mastered'},{k:'hebrew',level:'mastered'},{k:'greek',level:'familiar'}],
+    blurb:'He can still win any argument in the room, and has begun to suspect that this is not the same thing as being useful. The brothers have not forgotten what he was. Neither has he.'
+  }
+];
+
+/* ---------------- 2. pure rules ---------------- */
+
+function mod(v){ return Math.floor((v - 10) / 2); }
+function sgn(n){ return (n >= 0 ? '+' : '−') + Math.abs(n); }
+function clamp(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); }
+function byKey(list, k){ for (var i=0;i<list.length;i++) if (list[i].key === k) return list[i]; return null; }
+
+function statCost(v){ return POINT_COST[v] === undefined ? Infinity : POINT_COST[v]; }
+function pointsSpent(stats){
+  var t = 0;
+  for (var i=0;i<STATS.length;i++) t += statCost(stats[STATS[i].key]);
+  return t;
+}
+function pointsLeft(stats){ return POINT_POOL - pointsSpent(stats); }
+function statsLegal(stats){
+  for (var i=0;i<STATS.length;i++){
+    var v = stats[STATS[i].key];
+    if (typeof v !== 'number' || v < STAT_MIN || v > STAT_MAX) return false;
+  }
+  return pointsSpent(stats) === POINT_POOL;
+}
+function baseStats(){
+  var s = {};
+  for (var i=0;i<STATS.length;i++) s[STATS[i].key] = STAT_MIN;
+  return s;
+}
+
+function stressMax(ch){ return 6 + mod(ch.stats.WIL); }
+
+/* The ladder never penalises your math -- it widens catastrophe. */
+function stressState(ch){
+  var max = stressMax(ch), s = ch.stress || 0;
+  if (s >= max)     return { key:'overwhelmed', tier:3, critOn:3, mustStepBack:true };
+  if (s >= max - 1) return { key:'rattled',     tier:2, critOn:3, mustStepBack:false };
+  if (s >= max - 2) return { key:'shaken',      tier:1, critOn:2, mustStepBack:false };
+  return              { key:'steady',           tier:0, critOn:1, mustStepBack:false };
+}
+
+function skillStat(ch, key){
+  var sk = byKey(SKILLS, key);
+  if (!sk) return null;
+  return sk.stat === null ? (ch.meleeStat || 'STR') : sk.stat;
+}
+function isProf(ch, key){ return (ch.profs || []).indexOf(key) !== -1; }
+function skillTotal(ch, key){
+  var st = skillStat(ch, key);
+  if (!st) return 0;
+  return mod(ch.stats[st]) + (isProf(ch, key) ? PROF_BONUS : 0);
+}
+
+function langsFor(ch){
+  if (ch.langs && ch.langs.length) return ch.langs;
+  return ORIGIN_LANGS[ch.origin] || [];
+}
+
+/* Fit is computed as a list of stated reasons, and the sum of that
+   list IS the modifier. One source of truth, so the plain-language
+   card on screen can never drift from the applied math. */
+function fitReasons(ch, venueKey, city){
+  var out = [];
+  if (venueKey === 'synagogue'){
+    if (ch.origin === 'jew') out.push({ val:2, text:'You belong to this assembly.' });
+    else out.push({ val:-4, text:'A Gentile standing to read before an assembly.' });
+    if (ch.background === 'pharisee') out.push({ val:2, text:'They still give you the floor out of habit.' });
+  }
+  if (venueKey === 'market'){
+    if (city.market > 0) out.push({ val:city.market, text:'The market here is ' + (city.market >= 2 ? 'a river of people' : 'busy enough') + '.' });
+    if (ch.sex === 'w') out.push({ val:2, text:'Quiet conversation over goods is not public teaching.' });
+    if (ch.background === 'leper') out.push({ val:-2, text:'You cannot stand close enough to be heard well.' });
+  }
+  if (venueKey === 'riverside' && ch.sex === 'w') out.push({ val:2, text:'The women gathered here will hear a woman out.' });
+  if (venueKey === 'porch' && ch.origin === 'gentile') out.push({ val:1, text:'You argue in their own idiom.' });
+  if (venueKey === 'workshop' && ch.background === 'merchant') out.push({ val:2, text:'You have bought from men like these all your life.' });
+  if (venueKey === 'house' && ch.background === 'leper') out.push({ val:-2, text:'Doors close before you reach them.' });
+  return out;
+}
+function fitFor(ch, venueKey, city){
+  var r = fitReasons(ch, venueKey, city), t = 0;
+  for (var i=0;i<r.length;i++) t += r[i].val;
+  return t;
+}
+
+function venueAvailable(ch, venueKey, city){
+  var v = byKey(VENUES, venueKey);
+  if (!v) return { ok:false, reason:'No such venue.' };
+  if (v.needs && !city[v.needs]) return { ok:false, reason:'There is no ' + v.en.toLowerCase().replace(/^the /,'') + ' in ' + city.en + '.' };
+  if (v.menOnly && ch.sex === 'w') return { ok:false, reason:'Public teaching before an assembly is reserved to men.' };
+  return { ok:true, reason:null };
+}
+
+function d20(rng){ return 1 + Math.floor((rng || Math.random)() * 20); }
+
+/* Quick-resolve Witness. Two rolls decide it, one more decides what
+   it cost. Testifying always costs 1 Stress, pass or fail. */
+function witness(ch, venueKey, cityKey, rng){
+  var city = byKey(CITIES, cityKey), v = byKey(VENUES, venueKey);
+  if (!city || !v) return { blocked:true, reason:'No such city or venue.' };
+
+  var avail = venueAvailable(ch, venueKey, city);
+  if (!avail.ok) return { blocked:true, reason:avail.reason };
+
+  var fit = fitFor(ch, venueKey, city);
+  var H = city.hostility;
+
+  var hearDC   = 10 + H - fit;
+  var hearRoll = d20(rng);
+  var hearTot  = hearRoll + skillTotal(ch, 'insight');
+  var heard    = hearTot >= hearDC;
+
+  var subDC    = 11 + H - Math.floor(fit / 2);
+  var subRoll  = d20(rng);
+  var subTot   = subRoll + skillTotal(ch, v.skill);
+  var landed   = subTot >= subDC;
+
+  var stress = 1;
+  var hearers = 0, heat = 0, fruit = null, exposure = null, ceilingHit = false;
+
+  if (heard && landed){
+    var fDC   = 13 + H;
+    var fRoll = d20(rng);
+    var fTot  = fRoll + skillTotal(ch, 'faith');
+    var fOK   = fTot >= fDC;
+    fruit = { skill:'faith', roll:fRoll, bonus:skillTotal(ch,'faith'), total:fTot, dc:fDC, ok:fOK };
+
+    hearers = 1;
+    if (subTot - subDC >= 5) hearers += 1;
+    if (subRoll === 20)      hearers += 1;
+    if (fOK)                 hearers += 1;
+    if (hearers >= v.ceiling){ hearers = v.ceiling; ceilingHit = true; heat += v.baseHeat; }
+  } else {
+    var eDC   = 10 + H;
+    var eRoll = d20(rng);
+    var eTot  = eRoll + skillTotal(ch, 'resolve');
+    var eOK   = eTot >= eDC;
+    exposure = { skill:'resolve', roll:eRoll, bonus:skillTotal(ch,'resolve'), total:eTot, dc:eDC, ok:eOK };
+
+    heat = v.baseHeat;
+    if (!eOK){ heat += 1; stress += 1; }
+    if (!landed) heat += 1;
+    if (eRoll === 1) heat += 1;
+  }
+
+  return {
+    blocked:false, city:cityKey, venue:venueKey, fit:fit,
+    hearing:{ skill:'insight', roll:hearRoll, bonus:skillTotal(ch,'insight'), total:hearTot, dc:hearDC, ok:heard },
+    substance:{ skill:v.skill, roll:subRoll, bonus:skillTotal(ch,v.skill), total:subTot, dc:subDC, ok:landed },
+    fruit:fruit, exposure:exposure, ceilingHit:ceilingHit,
+    hearers:clamp(hearers, 0, 3), heat:clamp(heat, 0, 3), stress:stress
+  };
+}
+
+function makeCharacter(o){
+  var bg = byKey(BACKGROUNDS, o.background);
+  var profs = (bg ? bg.grants.slice() : []);
+  for (var i=0;i<(o.profs||[]).length;i++) if (profs.indexOf(o.profs[i]) === -1) profs.push(o.profs[i]);
+  return {
+    name:o.name, sex:o.sex, origin:o.origin, background:o.background,
+    stats:{ STR:o.stats.STR, FIN:o.stats.FIN, INT:o.stats.INT, WIL:o.stats.WIL, CHA:o.stats.CHA },
+    profs:profs, meleeStat:o.meleeStat || 'STR',
+    langs:o.langs ? o.langs.slice() : null,
+    stress:o.stress || 0,
+    template:o.template || null,
+    log:o.log ? o.log.slice() : []
+  };
+}
+function fromTemplate(key){
+  var t = byKey(TEMPLATES, key);
+  if (!t) return null;
+  return makeCharacter({
+    name:t.name, sex:t.sex, origin:t.origin, background:t.background,
+    stats:t.stats, profs:t.profs, meleeStat:t.meleeStat, langs:t.langs, template:t.key
+  });
+}
+
+/* ---------------- 3. i18n ---------------- */
+
+var LANG = {
+  en: {
+    tagline:'A companion for the Acts era',
+    begin:'Begin a chronicle', beginSub:'Make a character and go out',
+    cont:'Continue', contSub:'Return to your chronicle', contNone:'No chronicle saved',
+    howto:'How to play', howtoSub:'The rules in one page',
+    settings:'Settings', settingsSub:'Language, pace, data',
+    about:'About', aboutSub:'What this is',
+    back:'Back', next:'Next', done:'Done', cancel:'Cancel', menu:'Main menu',
+    skip:'Skip', begin2:'Read on',
+    language:'Language', speed:'Reading pace', motion:'Motion', erase:'Erase all data',
+    eraseWarn:'This deletes your chronicle. It cannot be undone.', eraseGo:'Erase',
+    slow:'Slow', normal:'Even', fast:'Quick', on:'On', off:'Off',
+    storageBlocked:'Storage is blocked in this browser. Your chronicle will be lost when this tab closes.',
+    chooseStart:'How will you begin?',
+    template:'Take a written character', templateSub:'Three are already written',
+    custom:'Make your own', customSub:'Seven steps',
+    stepName:'Name', stepSex:'Sex', stepOrigin:'Origin', stepBg:'Background',
+    stepStats:'Stats', stepSkills:'Skills', stepReview:'Review',
+    nameAsk:'What are you called?', namePlaceholder:'A name, and where you are from',
+    sexAsk:'Man or woman?', man:'Man', woman:'Woman',
+    sexNote:'Public teaching before an assembly is reserved to men. A woman speaks in the market, at the river, in doorways — in some cities the stronger position.',
+    originAsk:'Jew or Gentile?', jew:'Jewish', gentile:'Gentile',
+    bgAsk:'Where do you come from?', bgGrants:'Grants', lockedJew:'Jewish characters only.',
+    statsAsk:'Set your stats', pointsLeft:'points left', spendAll:'Spend all 27 points to continue.',
+    skillsAsk:'Choose two proficiencies', granted:'From your background', pickTwo:'Choose two more',
+    meleeAsk:'Melee is trained under which stat?',
+    reviewAsk:'Is this right?', create:'Take up the road',
+    sheet:'Character', stress:'Stress', proficiencies:'Proficiencies', languages:'Languages',
+    wealth:'Wealth', tags:'Bearing', mastered:'mastered', familiar:'familiar',
+    steady:'Steady', shaken:'Shaken', rattled:'Rattled', overwhelmed:'Overwhelmed',
+    steadyD:'Critical failure on a 1.', shakenD:'Critical failure on a 1 or 2.',
+    rattledD:'Critical failure on 1–3. Will saves come hard.',
+    overwhelmedD:'You must step back from the scene.',
+    goWitness:'Bear witness', goWitnessSub:'Speak somewhere and see what it costs',
+    congregation:'Return to the congregation', congregationSub:'Stress clears among the brothers',
+    chronicle:'Chronicle', noScenes:'Nothing recorded yet.',
+    pickCity:'Where are you?', pickVenue:'Where will you speak?',
+    hostility:'Hostility', ceiling:'Reach', heatBase:'Attention',
+    venueSkill:'Turns on', fitHere:'Here, for you', fitNone:'Nothing helps or hinders you here.',
+    speak:'Speak here', blocked:'Closed to you',
+    aHearing:'A hearing', substance:'Substance', fruitR:'Fruit', exposureR:'Exposure',
+    rolled:'rolled', vs:'vs', hearers:'Hearers', heat:'Heat', stressCost:'Stress',
+    outcomeNone:'Nothing took.', outcomeSome:'Someone stayed behind to ask more.',
+    outcomeMany:'Several are still talking after you leave.',
+    outcomeFull:'A household is ready to hear you again, and you were noticed saying so.',
+    again:'Speak again', toSheet:'Back to your character',
+    overwhelmedBlock:'You are overwhelmed. Step back and return to the congregation before you speak again.',
+    cleared:'Stress cleared.'
+  },
+  ja: {
+    tagline:'使徒の時代の伴侶',
+    begin:'記録を始める', beginSub:'人物を作り、出て行く',
+    cont:'続ける', contSub:'記録に戻る', contNone:'保存された記録はありません',
+    howto:'遊び方', howtoSub:'一頁の規則',
+    settings:'設定', settingsSub:'言語・速さ・データ',
+    about:'これについて', aboutSub:'本作の説明',
+    back:'戻る', next:'次へ', done:'完了', cancel:'取消', menu:'main menu',
+    skip:'飛ばす', begin2:'読み進める',
+    language:'言語', speed:'読む速さ', motion:'動き', erase:'全データ消去',
+    eraseWarn:'記録が削除されます。取り消せません。', eraseGo:'消去する',
+    slow:'ゆっくり', normal:'ふつう', fast:'速く', on:'入', off:'切',
+    storageBlocked:'このブラウザでは保存が遮断されています。タブを閉じると記録は失われます。',
+    chooseStart:'どのように始めますか',
+    template:'書かれた人物を選ぶ', templateSub:'三人が用意されています',
+    custom:'自分で作る', customSub:'七つの段階',
+    stepName:'名前', stepSex:'性別', stepOrigin:'出自', stepBg:'来歴',
+    stepStats:'能力値', stepSkills:'技能', stepReview:'確認',
+    nameAsk:'何と呼ばれていますか', namePlaceholder:'名前と、出身の地',
+    sexAsk:'男性ですか、女性ですか', man:'男性', woman:'女性',
+    sexNote:'会衆の前での公の教えは男性に限られます。女性の証しは市場で、川辺で、戸口で行われます — 町によってはその方が強い立場です。',
+    originAsk:'ユダヤ人ですか、異邦人ですか', jew:'ユダヤ人', gentile:'異邦人',
+    bgAsk:'どこから来ましたか', bgGrants:'習得', lockedJew:'ユダヤ人のみ選べます。',
+    statsAsk:'能力値を決める', pointsLeft:'点 残り', spendAll:'続けるには27点すべてを使ってください。',
+    skillsAsk:'技能を二つ選ぶ', granted:'来歴による', pickTwo:'さらに二つ選ぶ',
+    meleeAsk:'白兵はどちらの能力値で鍛えましたか',
+    reviewAsk:'これでよろしいですか', create:'道に出る',
+    sheet:'人物', stress:'重荷', proficiencies:'習熟', languages:'言語',
+    wealth:'暮らし向き', tags:'風格', mastered:'習得', familiar:'心得',
+    steady:'平静', shaken:'動揺', rattled:'消耗', overwhelmed:'限界',
+    steadyD:'1で決定的失敗。', shakenD:'1〜2で決定的失敗。',
+    rattledD:'1〜3で決定的失敗。意志の判定が重くなります。',
+    overwhelmedD:'その場から退かねばなりません。',
+    goWitness:'証しをする', goWitnessSub:'どこかで語り、その代価を見る',
+    congregation:'会衆に戻る', congregationSub:'兄弟たちの間で重荷が晴れる',
+    chronicle:'記録', noScenes:'まだ何も記録されていません。',
+    pickCity:'今どこにいますか', pickVenue:'どこで語りますか',
+    hostility:'敵意', ceiling:'届く範囲', heatBase:'注目',
+    venueSkill:'用いる技能', fitHere:'ここでのあなた', fitNone:'ここでは有利も不利もありません。',
+    speak:'ここで語る', blocked:'閉ざされている',
+    aHearing:'耳を貸すか', substance:'内容', fruitR:'実り', exposureR:'露見',
+    rolled:'出目', vs:'対', hearers:'聞く者', heat:'注目', stressCost:'重荷',
+    outcomeNone:'何も残らなかった。', outcomeSome:'一人が残って、もっと聞きたいと言った。',
+    outcomeMany:'あなたが去った後も、幾人かが話し続けている。',
+    outcomeFull:'一つの家があなたを再び迎える用意がある。そしてそれは人目についた。',
+    again:'もう一度語る', toSheet:'人物に戻る',
+    overwhelmedBlock:'限界です。再び語る前に、退いて会衆に戻ってください。',
+    cleared:'重荷が晴れました。'
+  }
+};
+
+function T(k){
+  var d = LANG[S.lang] || LANG.en;
+  return (d[k] !== undefined ? d[k] : (LANG.en[k] !== undefined ? LANG.en[k] : k));
+}
+/* Data names are bilingual; long prose is English-only by design. */
+function nm(obj){ return (S.lang === 'ja' && obj.ja) ? obj.ja : obj.en; }
+
+/* ---------------- 4. state ---------------- */
+
+var S = {
+  screen:'title',
+  lang:'en',
+  speed:'normal',
+  motion:true,
+  ch:null,
+  draft:null,
+  wizStep:0,
+  city:'iconium',
+  result:null,
+  notice:null,
+  confirmErase:false,
+  letterShown:0,
+  letterTimer:null,
+  storageOK:true
+};
+
+var SPEEDS = { slow:46, normal:26, fast:13 };
+
+var LETTER =
+'Tryphon, to the brothers and sisters in the house of Kleon — grace to you.\n\n' +
+'I would have come myself. I am kept here another season by a matter I cannot ' +
+'set down in a letter that travels by hired hands, and by the time it is settled ' +
+'the passes will be shut.\n\n' +
+'So it falls to you.\n\n' +
+'There are four cities on the road east and we have brothers in none of them, ' +
+'or brothers in all of them and no way to know which. Go and see. Speak where ' +
+'you are given room to speak, and do not force a room that will not give it — ' +
+'a door barred behind you is worth less than a door left ajar.\n\n' +
+'You will want me to tell you what to say. I will not. You know what you were ' +
+'given, and none of you was given the same thing, which is the whole of the ' +
+'matter and the reason I am sending more than one of you.\n\n' +
+'Watch each other. The one who can speak cannot carry, and the one who can ' +
+'carry cannot speak, and both of you will be tempted to think the other is the ' +
+'lesser part. Sarra will tell you I have said this before. I have, and I will ' +
+'again.\n\n' +
+'Send word by whoever is coming back this way before the rains.\n\n' +
+'— Tryphon';
+
+/* ---------------- 5. persistence ---------------- */
+
+var KEY = 'owrpg.v0.2';
+var mem = {};
+var store = (function(){
+  try {
+    var t = '__owrpg_probe__';
+    root.localStorage.setItem(t, '1');
+    root.localStorage.removeItem(t);
+    return root.localStorage;
+  } catch (e) {
+    S.storageOK = false;
+    return {
+      getItem:function(k){ return Object.prototype.hasOwnProperty.call(mem,k) ? mem[k] : null; },
+      setItem:function(k,v){ mem[k] = String(v); },
+      removeItem:function(k){ delete mem[k]; }
+    };
+  }
+})();
+
+/* Save symmetry: every field written here is read back in load(). */
+function save(){
+  var payload = {
+    v:2,
+    settings:{ lang:S.lang, speed:S.speed, motion:S.motion },
+    city:S.city,
+    ch:S.ch ? {
+      name:S.ch.name, sex:S.ch.sex, origin:S.ch.origin, background:S.ch.background,
+      stats:S.ch.stats, profs:S.ch.profs, meleeStat:S.ch.meleeStat,
+      langs:S.ch.langs, stress:S.ch.stress, template:S.ch.template, log:S.ch.log
+    } : null
+  };
+  try { store.setItem(KEY, JSON.stringify(payload)); return true; }
+  catch (e) { return false; }
+}
+function load(){
+  var raw;
+  try { raw = store.getItem(KEY); } catch (e) { return false; }
+  if (!raw) return false;
+  var d;
+  try { d = JSON.parse(raw); } catch (e) { return false; }
+  if (!d || typeof d !== 'object') return false;
+  if (d.settings){
+    if (d.settings.lang === 'en' || d.settings.lang === 'ja') S.lang = d.settings.lang;
+    if (SPEEDS[d.settings.speed]) S.speed = d.settings.speed;
+    if (typeof d.settings.motion === 'boolean') S.motion = d.settings.motion;
+  }
+  if (d.city && byKey(CITIES, d.city)) S.city = d.city;
+  if (d.ch && d.ch.stats){
+    S.ch = makeCharacter({
+      name:d.ch.name, sex:d.ch.sex, origin:d.ch.origin, background:d.ch.background,
+      stats:d.ch.stats, profs:d.ch.profs, meleeStat:d.ch.meleeStat, langs:d.ch.langs,
+      stress:d.ch.stress, template:d.ch.template, log:d.ch.log
+    });
+    /* makeCharacter re-adds background grants; keep the saved list exact. */
+    S.ch.profs = (d.ch.profs || []).slice();
+  }
+  return true;
+}
+/* Settings are saved even with no character, so the key existing is not
+   enough -- Continue must only light up when there is someone to continue. */
+function hasSave(){
+  var raw;
+  try { raw = store.getItem(KEY); } catch (e) { return false; }
+  if (!raw) return false;
+  try {
+    var d = JSON.parse(raw);
+    return !!(d && d.ch && d.ch.stats);
+  } catch (e) { return false; }
+}
+function eraseAll(){
+  try { store.removeItem(KEY); } catch (e) {}
+  mem = {};
+  S.ch = null; S.draft = null; S.result = null; S.city = 'iconium';
+}
+
+/* ---------------- 6. render helpers ---------------- */
+
+function esc(s){
+  return String(s === undefined || s === null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function btn(act, arg, title, sub, opt){
+  opt = opt || {};
+  return '<button class="btn' + (opt.sel ? ' sel' : '') + '" data-act="' + esc(act) + '"' +
+    (arg !== null && arg !== undefined ? ' data-arg="' + esc(arg) + '"' : '') +
+    (opt.disabled ? ' disabled' : '') + '>' +
+    '<span class="t">' + esc(title) + '</span>' +
+    (sub ? '<span class="s' + (opt.why ? ' why' : '') + '">' + esc(sub) + '</span>' : '') +
+    '</button>';
+}
+function smallBtn(act, arg, label, opt){
+  opt = opt || {};
+  return '<button class="btn-sm' + (opt.on ? ' on' : '') + (opt.wide ? ' wide' : '') + '" data-act="' + esc(act) + '"' +
+    (arg !== null && arg !== undefined ? ' data-arg="' + esc(arg) + '"' : '') +
+    (opt.disabled ? ' disabled' : '') + '>' + esc(label) + '</button>';
+}
+function crumb(t){ return '<div class="crumb">' + esc(t) + '</div>'; }
+function notice(){
+  if (!S.notice) return '';
+  var h = '<div class="banner">' + esc(S.notice) + '</div>';
+  S.notice = null;
+  return h;
+}
+function storageBanner(){
+  return S.storageOK ? '' : '<div class="banner">' + esc(T('storageBlocked')) + '</div>';
+}
+function rollLine(label, r){
+  if (!r) return '';
+  return '<div class="roll"><span class="lbl">' + esc(label) +
+    ' <span class="faint">' + esc(nm(byKey(SKILLS, r.skill))) + '</span></span>' +
+    '<span class="num ' + (r.ok ? 'good' : 'bad') + '">' +
+    r.roll + ' ' + sgn(r.bonus) + ' = ' + r.total + ' ' + esc(T('vs')) + ' ' + r.dc +
+    '</span></div>';
+}
+
+/* ---------------- 7. screens ---------------- */
+
+var SCREENS = {};
+
+SCREENS.title = function(){
+  return '<div class="title-wrap"><div class="' + (S.motion ? 'strike' : '') + '">' +
+    '<div class="mark">OLD WORLD</div>' +
+    '<div class="sub">' + esc(T('tagline')) + '</div>' +
+    '</div><div style="margin-top:44px">' +
+    smallBtn('goto','letter', S.lang === 'ja' ? '始める' : 'Begin') +
+    '</div></div>';
+};
+
+SCREENS.letter = function(){
+  var full = LETTER;
+  var shown = S.motion ? full.slice(0, S.letterShown) : full;
+  var doneReading = !S.motion || S.letterShown >= full.length;
+  return crumb(S.lang === 'ja' ? '手紙' : 'A letter, read aloud to your room') +
+    '<div class="letter">' + esc(shown) + (doneReading ? '' : '<span class="caret">▌</span>') + '</div>' +
+    '<div class="btn-row actions">' +
+    (doneReading ? '' : smallBtn('letter-all', null, T('skip'))) +
+    smallBtn('goto','menu', doneReading ? T('begin2') : T('menu')) +
+    '</div>';
+};
+
+SCREENS.menu = function(){
+  var saved = hasSave();
+  return storageBanner() + notice() +
+    '<h1>Old World</h1><p class="dim">' + esc(T('tagline')) + '</p><hr class="rule">' +
+    '<div class="stack">' +
+    btn('newchar', null, T('begin'), T('beginSub')) +
+    btn('continue', null, T('cont'), saved ? T('contSub') : T('contNone'), { disabled:!saved }) +
+    btn('goto','howto', T('howto'), T('howtoSub')) +
+    btn('goto','settings', T('settings'), T('settingsSub')) +
+    btn('goto','about', T('about'), T('aboutSub')) +
+    '</div>';
+};
+
+SCREENS.settings = function(){
+  var h = crumb(T('settings')) + storageBanner() + notice() + '<h2>' + esc(T('settings')) + '</h2>';
+  h += '<div class="panel"><span class="field-label">' + esc(T('language')) + '</span><div class="btn-row">' +
+    smallBtn('lang','en','English',{ on:S.lang === 'en' }) +
+    smallBtn('lang','ja','日本語',{ on:S.lang === 'ja' }) + '</div></div>';
+  h += '<div class="panel"><span class="field-label">' + esc(T('speed')) + '</span><div class="btn-row">' +
+    smallBtn('speed','slow',T('slow'),{ on:S.speed === 'slow' }) +
+    smallBtn('speed','normal',T('normal'),{ on:S.speed === 'normal' }) +
+    smallBtn('speed','fast',T('fast'),{ on:S.speed === 'fast' }) + '</div></div>';
+  h += '<div class="panel"><span class="field-label">' + esc(T('motion')) + '</span><div class="btn-row">' +
+    smallBtn('motion','on',T('on'),{ on:S.motion }) +
+    smallBtn('motion','off',T('off'),{ on:!S.motion }) + '</div></div>';
+  h += '<div class="panel"><span class="field-label">' + esc(T('erase')) + '</span>' +
+    (S.confirmErase
+      ? '<p class="bad">' + esc(T('eraseWarn')) + '</p><div class="btn-row">' +
+        smallBtn('erase-go',null,T('eraseGo')) + smallBtn('erase-cancel',null,T('cancel')) + '</div>'
+      : '<div class="btn-row">' + smallBtn('erase-ask',null,T('erase')) + '</div>') +
+    '</div>';
+  h += '<hr class="rule"><div class="btn-row">' + smallBtn('goto','menu',T('back')) + '</div>';
+  return h;
+};
+
+SCREENS.about = function(){
+  return crumb(T('about')) + '<h2>' + esc(T('about')) + '</h2>' +
+    '<div class="panel"><p>Old World RPG is a narrative-first tabletop roleplaying game set in the Acts era, roughly 33 to 60 CE. It is built for story-focused groups and for family worship use.</p>' +
+    '<p>There is no combat, no grid, and no hit points. Conflict here is ideological, social, and logistical. What is at stake is arrest, exile, poverty, and broken fellowship.</p>' +
+    '<p>The design follows 1 Corinthians 12: gifts are distributed across a body, and no member is sufficient on its own. A gift is never turned on its holder — healing heals others, discernment reads others. In a game without combat, that is the only thing that makes you need each other.</p>' +
+    '<p class="faint">This app is the player companion. A GM companion is planned.</p></div>' +
+    '<hr class="rule"><div class="btn-row">' + smallBtn('goto','menu',T('back')) + '</div>';
+};
+
+SCREENS.howto = function(){
+  var h = crumb(T('howto')) + '<h2>' + esc(T('howto')) + '</h2>';
+  h += '<div class="panel"><h3>THE TRACK</h3>' +
+    '<p>Stress is the only track. There is no HP. Your ceiling is <span class="mono">6 + your Will modifier</span>.</p>' +
+    '<p>Stress never penalises your rolls. It widens catastrophe — the higher it climbs, the more numbers on the die count as a critical failure.</p>' +
+    '<p><b>Faith is not this bar.</b> Faith sets the ceiling and gates recovery. It moves over an arc, awarded by the GM, never inside a scene.</p></div>';
+  h += '<div class="panel"><h3>THE THREE PHASES</h3>' +
+    '<p><b>Road</b> — distance, weather, papers, bandits, shipwreck. Physical stats and Wealth answer here.</p>' +
+    '<p><b>Witness</b> — you speak somewhere, and the roll decides who stayed to listen and what it cost you. You never move your opponent. You move the room behind him.</p>' +
+    '<p><b>Congregation</b> — Stress clears, gifts get used on each other, assignments come, relationships form.</p></div>';
+  h += '<div class="panel"><h3>BEARING WITNESS</h3>' +
+    '<p>Two rolls decide it, and one more decides what it cost.</p>' +
+    '<p><b>A hearing</b> — will anyone give you the floor at all. <b>Substance</b> — whether what you said held up. This always costs one Stress, pass or fail; testifying costs you something every time.</p>' +
+    '<p>If both land, you roll <b>Fruit</b> to see whether it took root. If either fails, you roll <b>Exposure</b> to see how much attention it drew.</p>' +
+    '<p><b>Hearers</b> are what you gained. <b>Heat</b> is institutional attention, and winning loudly still earns it — filling a room to its ceiling gets you noticed.</p></div>';
+  h += '<hr class="rule"><div class="btn-row">' + smallBtn('goto','menu',T('back')) + '</div>';
+  return h;
+};
+
+/* --- creation --- */
+
+SCREENS.create = function(){
+  var h = crumb(T('begin')) + '<h2>' + esc(T('chooseStart')) + '</h2><div class="stack">';
+  for (var i=0;i<TEMPLATES.length;i++){
+    var t = TEMPLATES[i], bg = byKey(BACKGROUNDS, t.background);
+    h += btn('pick-template', t.key, t.name,
+      (t.sex === 'm' ? T('man') : T('woman')) + ' · ' + (t.origin === 'jew' ? T('jew') : T('gentile')) + ' · ' + nm(bg));
+  }
+  h += '<hr class="rule">' + btn('wizard-start', null, T('custom'), T('customSub'));
+  h += '</div><hr class="rule"><div class="btn-row">' + smallBtn('goto','menu',T('back')) + '</div>';
+  return h;
+};
+
+SCREENS.preview = function(){
+  var t = byKey(TEMPLATES, S.draft && S.draft.previewKey);
+  if (!t) return SCREENS.create();
+  var bg = byKey(BACKGROUNDS, t.background);
+  var h = crumb(T('template')) + '<h2>' + esc(t.name) + '</h2>';
+  h += '<div class="panel"><p>' + esc(t.blurb) + '</p>' +
+    '<span class="tag bronze">' + esc(t.sex === 'm' ? T('man') : T('woman')) + '</span>' +
+    '<span class="tag bronze">' + esc(t.origin === 'jew' ? T('jew') : T('gentile')) + '</span>' +
+    '<span class="tag bronze">' + esc(nm(bg)) + '</span></div>';
+  var tmp = fromTemplate(t.key);
+  h += '<div class="panel">' + statGrid(tmp, false) + '</div>';
+  h += '<div class="panel">' + profList(tmp) + '</div>';
+  h += '<hr class="rule"><div class="btn-row actions">' +
+    smallBtn('goto','create',T('back')) + smallBtn('take-template', t.key, T('create')) + '</div>';
+  return h;
+};
+
+var WIZ_STEPS = ['stepName','stepSex','stepOrigin','stepBg','stepStats','stepSkills','stepReview'];
+
+function stepBar(){
+  var h = '<div class="steps">';
+  for (var i=0;i<WIZ_STEPS.length;i++)
+    h += '<i class="' + (i < S.wizStep ? 'done' : (i === S.wizStep ? 'now' : '')) + '">' + (i+1) + '</i>';
+  return h + '</div>';
+}
+
+/* Returns null when the current step is satisfied, otherwise why not. */
+function wizBlocker(){
+  var d = S.draft;
+  if (!d) return 'no draft';
+  switch (S.wizStep){
+    case 0: return (d.name && d.name.trim()) ? null : 'name';
+    case 1: return (d.sex === 'm' || d.sex === 'w') ? null : 'sex';
+    case 2: return (d.origin === 'jew' || d.origin === 'gentile') ? null : 'origin';
+    case 3:
+      if (!d.background) return 'background';
+      var bg = byKey(BACKGROUNDS, d.background);
+      if (!bg) return 'background';
+      if (bg.originLock && bg.originLock !== d.origin) return 'background locked';
+      return null;
+    case 4: return statsLegal(d.stats) ? null : 'points';
+    case 5:
+      if (d.freeProfs.length !== FREE_PROFS) return 'profs';
+      if (d.meleeStat !== 'STR' && d.meleeStat !== 'FIN') return 'melee';
+      return null;
+    case 6: return null;
+    default: return 'step';
+  }
+}
+
+function statGrid(ch, editable){
+  var h = '<div class="grid-stats">';
+  for (var i=0;i<STATS.length;i++){
+    var s = STATS[i], v = ch.stats[s.key], m = mod(v);
+    h += '<div class="stat"><div class="k">' + s.key + '</div>' +
+      '<div class="v mono">' + v + '</div>' +
+      '<div class="m">' + sgn(m) + '</div>' +
+      '<div class="nm">' + esc(nm(s)) + '</div>';
+    if (editable){
+      var canDec = v > STAT_MIN;
+      var canInc = v < STAT_MAX && (statCost(v+1) - statCost(v)) <= pointsLeft(ch.stats);
+      h += '<div class="stepper">' +
+        '<button data-act="stat-dec" data-arg="' + s.key + '"' + (canDec ? '' : ' disabled') + '>−</button>' +
+        '<button data-act="stat-inc" data-arg="' + s.key + '"' + (canInc ? '' : ' disabled') + '>+</button>' +
+        '</div>';
+    }
+    h += '</div>';
+  }
+  return h + '</div>';
+}
+
+function profList(ch){
+  var h = '<h3>' + esc(T('proficiencies')) + '</h3><div class="skills">';
+  var ps = (ch.profs || []).slice();
+  for (var i=0;i<ps.length;i++){
+    var sk = byKey(SKILLS, ps[i]);
+    if (!sk) continue;
+    h += '<div class="skill prof"><span class="n">' + esc(nm(sk)) +
+      '<span class="faint"> ' + skillStat(ch, sk.key) + '</span></span>' +
+      '<span class="tot">' + sgn(skillTotal(ch, sk.key)) + '</span></div>';
+  }
+  return h + '</div>';
+}
+
+SCREENS.wizard = function(){
+  var d = S.draft;
+  if (!d) return SCREENS.create();
+  var h = crumb(T('custom') + ' · ' + T(WIZ_STEPS[S.wizStep])) + stepBar();
+  var blocked = wizBlocker();
+
+  if (S.wizStep === 0){
+    h += '<h2>' + esc(T('nameAsk')) + '</h2>' +
+      '<div class="panel"><input id="nameField" type="text" data-act="set-name" value="' + esc(d.name) +
+      '" placeholder="' + esc(T('namePlaceholder')) + '" autocomplete="off"></div>';
+  }
+  else if (S.wizStep === 1){
+    h += '<h2>' + esc(T('sexAsk')) + '</h2><div class="stack">' +
+      btn('set-sex','m',T('man'),null,{ sel:d.sex === 'm' }) +
+      btn('set-sex','w',T('woman'),null,{ sel:d.sex === 'w' }) +
+      '</div><p class="faint" style="margin-top:14px">' + esc(T('sexNote')) + '</p>';
+  }
+  else if (S.wizStep === 2){
+    h += '<h2>' + esc(T('originAsk')) + '</h2><div class="stack">' +
+      btn('set-origin','jew',T('jew'),'Aramaic mastered, Hebrew familiar.',{ sel:d.origin === 'jew' }) +
+      btn('set-origin','gentile',T('gentile'),'Koine Greek mastered.',{ sel:d.origin === 'gentile' }) +
+      '</div>';
+  }
+  else if (S.wizStep === 3){
+    h += '<h2>' + esc(T('bgAsk')) + '</h2><div class="stack">';
+    for (var i=0;i<BACKGROUNDS.length;i++){
+      var bg = BACKGROUNDS[i];
+      var lock = bg.originLock && bg.originLock !== d.origin;
+      var gn = [];
+      for (var g=0;g<bg.grants.length;g++) gn.push(nm(byKey(SKILLS, bg.grants[g])));
+      h += btn('set-bg', bg.key, nm(bg),
+        lock ? T('lockedJew') : (T('bgGrants') + ': ' + gn.join(', ') + ' · ' + nm(byKey(WEALTH, bg.wealth))),
+        { sel:d.background === bg.key, disabled:!!lock, why:!!lock });
+    }
+    h += '</div>';
+    var cur = byKey(BACKGROUNDS, d.background);
+    if (cur && !(cur.originLock && cur.originLock !== d.origin))
+      h += '<div class="panel" style="margin-top:14px"><p>' + esc(cur.blurb) + '</p></div>';
+  }
+  else if (S.wizStep === 4){
+    h += '<h2>' + esc(T('statsAsk')) + '</h2>' +
+      '<p class="mono ' + (pointsLeft(d.stats) === 0 ? 'good' : 'dim') + '">' +
+      pointsLeft(d.stats) + ' ' + esc(T('pointsLeft')) + '</p>' +
+      statGrid(d, true) +
+      (blocked ? '<p class="faint" style="margin-top:12px">' + esc(T('spendAll')) + '</p>' : '');
+  }
+  else if (S.wizStep === 5){
+    var bgs = byKey(BACKGROUNDS, d.background);
+    h += '<h2>' + esc(T('skillsAsk')) + '</h2>';
+    h += '<div class="panel"><h3>' + esc(T('granted')) + '</h3><div class="skills">';
+    for (var q=0;q<bgs.grants.length;q++){
+      var gsk = byKey(SKILLS, bgs.grants[q]);
+      var gStat = gsk.stat === null ? d.meleeStat : gsk.stat;
+      h += '<div class="skill prof granted"><span class="n">' + esc(nm(gsk)) +
+        '<span class="faint"> ' + gStat + '</span></span>' +
+        '<span class="tot">' + sgn(mod(d.stats[gStat]) + PROF_BONUS) + '</span></div>';
+    }
+    h += '</div></div>';
+    h += '<div class="panel"><h3>' + esc(T('pickTwo')) + ' — ' + d.freeProfs.length + '/' + FREE_PROFS + '</h3>';
+    for (var si=0;si<STATS.length;si++){
+      var st = STATS[si], list = [];
+      /* Melee has no fixed stat -- it appears only under the one it was
+         assigned to, so it is never offered twice. */
+      for (var k=0;k<SKILLS.length;k++){
+        var cand = SKILLS[k];
+        var candStat = cand.stat === null ? d.meleeStat : cand.stat;
+        if (candStat === st.key) list.push(cand);
+      }
+      if (!list.length) continue;
+      h += '<div class="skillgroup"><h3>' + st.key + ' · ' + esc(nm(st)) + '</h3><div class="skills">';
+      for (var li=0;li<list.length;li++){
+        var sk2 = list[li];
+        var isGranted = bgs.grants.indexOf(sk2.key) !== -1;
+        var isPicked = d.freeProfs.indexOf(sk2.key) !== -1;
+        h += '<div class="skill pick' + (isGranted || isPicked ? ' prof' : '') + (isGranted ? ' granted' : '') + '"' +
+          (isGranted ? '' : ' data-act="prof-toggle" data-arg="' + sk2.key + '"') + '>' +
+          '<span class="n">' + esc(nm(sk2)) + '</span>' +
+          '<span class="tot">' + sgn(mod(d.stats[st.key]) + (isGranted || isPicked ? PROF_BONUS : 0)) + '</span></div>';
+      }
+      h += '</div></div>';
+    }
+    h += '</div>';
+    h += '<div class="panel"><span class="field-label">' + esc(T('meleeAsk')) + '</span><div class="btn-row">' +
+      smallBtn('melee','STR','STR',{ on:d.meleeStat === 'STR' }) +
+      smallBtn('melee','FIN','FIN',{ on:d.meleeStat === 'FIN' }) + '</div></div>';
+  }
+  else if (S.wizStep === 6){
+    var prev = draftToCharacter(d);
+    h += '<h2>' + esc(T('reviewAsk')) + '</h2>';
+    h += '<div class="panel"><h2 style="margin-bottom:4px">' + esc(prev.name) + '</h2>' +
+      '<span class="tag bronze">' + esc(prev.sex === 'm' ? T('man') : T('woman')) + '</span>' +
+      '<span class="tag bronze">' + esc(prev.origin === 'jew' ? T('jew') : T('gentile')) + '</span>' +
+      '<span class="tag bronze">' + esc(nm(byKey(BACKGROUNDS, prev.background))) + '</span></div>';
+    h += '<div class="panel">' + statGrid(prev, false) + '</div>';
+    h += '<div class="panel">' + profList(prev) + '</div>';
+  }
+
+  h += '<hr class="rule"><div class="btn-row actions">' +
+    smallBtn('wizard-back', null, S.wizStep === 0 ? T('cancel') : T('back')) +
+    (S.wizStep === WIZ_STEPS.length - 1
+      ? smallBtn('wizard-finish', null, T('create'), { disabled:!!blocked })
+      : smallBtn('wizard-next', null, T('next'), { disabled:!!blocked })) +
+    '</div>';
+  return h;
+};
+
+function newDraft(){
+  return { name:'', sex:null, origin:null, background:null, stats:baseStats(), freeProfs:[], meleeStat:'STR', previewKey:null };
+}
+function draftToCharacter(d){
+  return makeCharacter({
+    name:d.name.trim(), sex:d.sex, origin:d.origin, background:d.background,
+    stats:d.stats, profs:d.freeProfs, meleeStat:d.meleeStat
+  });
+}
+
+/* --- sheet --- */
+
+SCREENS.sheet = function(){
+  var ch = S.ch;
+  if (!ch) return SCREENS.menu();
+  var bg = byKey(BACKGROUNDS, ch.background);
+  var max = stressMax(ch), st = stressState(ch);
+  var h = notice() + storageBanner();
+
+  h += '<h2 style="margin-bottom:4px">' + esc(ch.name) + '</h2><div style="margin-bottom:14px">' +
+    '<span class="tag bronze">' + esc(ch.sex === 'm' ? T('man') : T('woman')) + '</span>' +
+    '<span class="tag bronze">' + esc(ch.origin === 'jew' ? T('jew') : T('gentile')) + '</span>' +
+    '<span class="tag bronze">' + esc(nm(bg)) + '</span>' +
+    '<span class="tag">' + esc(T('wealth')) + ': ' + esc(nm(byKey(WEALTH, bg.wealth))) + '</span></div>';
+
+  h += '<div class="panel">' + statGrid(ch, false) + '</div>';
+
+  h += '<div class="panel"><h3>' + esc(T('stress')) + ' <span class="mono faint">' + ch.stress + ' / ' + max + '</span></h3><div class="pips">';
+  for (var i=0;i<max;i++) h += '<div class="pip' + (i < ch.stress ? ' on' : '') + '"></div>';
+  h += '</div><div class="ladder s' + st.tier + '">' + esc(T(st.key)) + ' — ' + esc(T(st.key + 'D')) + '</div></div>';
+
+  h += '<div class="panel">' + profList(ch) + '</div>';
+
+  h += '<div class="panel"><h3>' + esc(T('languages')) + '</h3>';
+  var ls = langsFor(ch);
+  for (var l=0;l<ls.length;l++)
+    h += '<span class="tag">' + esc(nm(LANGUAGES[ls[l].k])) + ' · ' + esc(T(ls[l].level)) + '</span>';
+  h += '</div>';
+
+  h += '<div class="panel"><h3>' + esc(T('tags')) + '</h3>';
+  for (var t2=0;t2<bg.tags.length;t2++) h += '<span class="tag">' + esc(bg.tags[t2]) + '</span>';
+  h += '</div>';
+
+  h += '<div class="panel"><h3>' + esc(T('chronicle')) + '</h3>';
+  if (!ch.log.length) h += '<p class="faint">' + esc(T('noScenes')) + '</p>';
+  else {
+    /* A stacked list, not a table -- four columns cannot hold their
+       width on a phone without scrolling sideways. */
+    h += '<ul class="log">';
+    for (var e=ch.log.length-1;e>=0;e--){
+      var en = ch.log[e];
+      h += '<li><span class="where">' + esc(nm(byKey(CITIES, en.city))) +
+        '<span class="faint"> · ' + esc(nm(byKey(VENUES, en.venue))) + '</span></span>' +
+        '<span class="tally"><span class="good">' + esc(T('hearers')) + ' ' + en.hearers + '</span>' +
+        '<span class="bad">' + esc(T('heat')) + ' ' + en.heat + '</span></span></li>';
+    }
+    h += '</ul>';
+  }
+  h += '</div>';
+
+  h += '<hr class="rule"><div class="stack">' +
+    btn('goto','witness', T('goWitness'), st.mustStepBack ? T('overwhelmedBlock') : T('goWitnessSub'), { disabled:st.mustStepBack, why:st.mustStepBack }) +
+    btn('congregation', null, T('congregation'), T('congregationSub'), { disabled:ch.stress === 0 }) +
+    btn('goto','menu', T('menu'), null) +
+    '</div>';
+  return h;
+};
+
+/* --- witness --- */
+
+SCREENS.witness = function(){
+  var ch = S.ch;
+  if (!ch) return SCREENS.menu();
+  var city = byKey(CITIES, S.city);
+  var h = crumb(T('goWitness')) + notice();
+
+  h += '<h2>' + esc(T('pickCity')) + '</h2><div class="btn-grid" style="margin-bottom:12px">';
+  for (var c=0;c<CITIES.length;c++)
+    h += smallBtn('city', CITIES[c].key, nm(CITIES[c]), { on:CITIES[c].key === S.city });
+  h += '</div><div class="panel"><p>' + esc(city.note) + '</p>' +
+    '<span class="tag">' + esc(T('hostility')) + ' ' + city.hostility + '</span></div>';
+
+  h += '<hr class="rule"><h2>' + esc(T('pickVenue')) + '</h2><div class="stack">';
+  for (var v=0;v<VENUES.length;v++){
+    var ven = VENUES[v];
+    var av = venueAvailable(ch, ven.key, city);
+    if (!av.ok){
+      h += btn('noop', null, nm(ven), T('blocked') + ' — ' + av.reason, { disabled:true, why:true });
+      continue;
+    }
+    var fit = fitFor(ch, ven.key, city), reasons = fitReasons(ch, ven.key, city);
+    h += '<div class="panel"><h3>' + esc(nm(ven)) + '</h3>' +
+      '<p>' + esc(ven.blurb) + '</p>' +
+      '<span class="tag">' + esc(T('venueSkill')) + ': ' + esc(nm(byKey(SKILLS, ven.skill))) + ' ' + sgn(skillTotal(ch, ven.skill)) + '</span>' +
+      '<span class="tag">' + esc(T('ceiling')) + ' ' + ven.ceiling + '</span>' +
+      '<span class="tag">' + esc(T('heatBase')) + ' ' + ven.baseHeat + '</span>' +
+      '<div style="margin-top:10px"><span class="field-label">' + esc(T('fitHere')) + ' <span class="mono">' + sgn(fit) + '</span></span>';
+    if (!reasons.length) h += '<p class="faint">' + esc(T('fitNone')) + '</p>';
+    else {
+      h += '<ul class="faint" style="margin:0 0 10px; padding-left:18px">';
+      for (var r=0;r<reasons.length;r++)
+        h += '<li><span class="mono">' + sgn(reasons[r].val) + '</span> ' + esc(reasons[r].text) + '</li>';
+      h += '</ul>';
+    }
+    h += '</div>' + smallBtn('speak', ven.key, T('speak'), { wide:true }) + '</div>';
+  }
+  h += '</div><hr class="rule"><div class="btn-row">' + smallBtn('goto','sheet',T('toSheet')) + '</div>';
+  return h;
+};
+
+function outcomeText(res){
+  if (res.hearers >= 3) return T('outcomeFull');
+  if (res.hearers === 2) return T('outcomeMany');
+  if (res.hearers === 1) return T('outcomeSome');
+  return T('outcomeNone');
+}
+
+SCREENS.result = function(){
+  var res = S.result, ch = S.ch;
+  if (!res || !ch) return SCREENS.sheet();
+  var city = byKey(CITIES, res.city), ven = byKey(VENUES, res.venue);
+  var st = stressState(ch);
+
+  var h = crumb(nm(city) + ' · ' + nm(ven));
+  h += '<div class="panel">' +
+    rollLine(T('aHearing'), res.hearing) +
+    rollLine(T('substance'), res.substance) +
+    (res.fruit ? rollLine(T('fruitR'), res.fruit) : '') +
+    (res.exposure ? rollLine(T('exposureR'), res.exposure) : '') +
+    '</div>';
+
+  h += '<div class="outcome"><p>' + esc(outcomeText(res)) + '</p>' +
+    '<span class="tag bronze">' + esc(T('hearers')) + ' ' + res.hearers + '</span>' +
+    '<span class="tag">' + esc(T('heat')) + ' ' + res.heat + '</span>' +
+    '<span class="tag">' + esc(T('stressCost')) + ' +' + res.stress + '</span>' +
+    (res.ceilingHit ? '<p class="faint" style="margin:10px 0 0">You filled the room, and that was noticed.</p>' : '') +
+    '</div>';
+
+  h += '<div class="panel" style="margin-top:14px"><h3>' + esc(T('stress')) + ' <span class="mono faint">' +
+    ch.stress + ' / ' + stressMax(ch) + '</span></h3><div class="pips">';
+  for (var i=0;i<stressMax(ch);i++) h += '<div class="pip' + (i < ch.stress ? ' on' : '') + '"></div>';
+  h += '</div><div class="ladder s' + st.tier + '">' + esc(T(st.key)) + ' — ' + esc(T(st.key + 'D')) + '</div></div>';
+
+  h += '<hr class="rule"><div class="btn-row actions">' +
+    smallBtn('goto','witness', T('again'), { disabled:st.mustStepBack }) +
+    smallBtn('goto','sheet', T('toSheet')) + '</div>';
+  if (st.mustStepBack) h += '<p class="bad" style="margin-top:12px">' + esc(T('overwhelmedBlock')) + '</p>';
+  return h;
+};
+
+/* ---------------- 8. act() dispatch ---------------- */
+
+function act(name, arg){
+  var d = S.draft;
+  switch (name){
+    case 'noop': return;
+
+    case 'goto':
+      if (arg === 'letter'){ startLetter(); return; }
+      go(arg); return;
+
+    case 'letter-all':
+      S.letterShown = LETTER.length;
+      stopLetter(); render(); return;
+
+    case 'lang':
+      if (arg === 'en' || arg === 'ja'){ S.lang = arg; save(); render(); }
+      return;
+    case 'speed':
+      if (SPEEDS[arg]){ S.speed = arg; save(); render(); }
+      return;
+    case 'motion':
+      S.motion = (arg === 'on'); save(); render(); return;
+    case 'erase-ask':    S.confirmErase = true;  render(); return;
+    case 'erase-cancel': S.confirmErase = false; render(); return;
+    case 'erase-go':
+      eraseAll(); S.confirmErase = false; S.notice = null; go('menu'); return;
+
+    case 'newchar':
+      S.draft = newDraft(); S.wizStep = 0; go('create'); return;
+    case 'continue':
+      if (load() && S.ch) go('sheet'); else go('menu');
+      return;
+
+    case 'pick-template':
+      S.draft = S.draft || newDraft();
+      S.draft.previewKey = arg;
+      go('preview'); return;
+    case 'take-template':
+      var t = fromTemplate(arg);
+      if (!t) return;
+      S.ch = t; S.result = null; save(); go('sheet'); return;
+
+    case 'wizard-start':
+      S.draft = newDraft(); S.wizStep = 0; go('wizard'); return;
+    case 'wizard-back':
+      if (S.wizStep === 0){ go('create'); return; }
+      S.wizStep--; render(); return;
+    case 'wizard-next':
+      if (wizBlocker()) return;
+      if (S.wizStep < WIZ_STEPS.length - 1) S.wizStep++;
+      render(); return;
+    case 'wizard-finish':
+      if (wizBlocker()) return;
+      S.ch = draftToCharacter(d); S.result = null; save(); go('sheet'); return;
+
+    case 'set-name':
+      if (!d) return;
+      var wasBlocked = !d.name.trim();
+      d.name = String(arg === undefined || arg === null ? '' : arg);
+      /* Re-rendering on every keystroke would fight the focused input, but
+         the Next button is genuinely disabled while the name is empty --
+         so re-render exactly on the transition and put the caret back. */
+      if (wasBlocked !== !d.name.trim()){ render(); focusName(); }
+      return;
+    case 'set-sex':
+      if (!d) return;
+      d.sex = arg; render(); return;
+    case 'set-origin':
+      if (!d) return;
+      d.origin = arg;
+      /* An origin change can invalidate the chosen background. */
+      var cb = byKey(BACKGROUNDS, d.background);
+      if (cb && cb.originLock && cb.originLock !== d.origin){ d.background = null; d.freeProfs = []; }
+      render(); return;
+    case 'set-bg':
+      if (!d) return;
+      var nb = byKey(BACKGROUNDS, arg);
+      if (!nb) return;
+      if (nb.originLock && nb.originLock !== d.origin) return;
+      d.background = arg;
+      /* Drop free picks the new background now grants for free. */
+      var keep = [];
+      for (var i=0;i<d.freeProfs.length;i++)
+        if (nb.grants.indexOf(d.freeProfs[i]) === -1) keep.push(d.freeProfs[i]);
+      d.freeProfs = keep;
+      render(); return;
+
+    case 'stat-inc':
+      if (!d || !d.stats[arg]) return;
+      var vi = d.stats[arg];
+      if (vi >= STAT_MAX) return;
+      if ((statCost(vi+1) - statCost(vi)) > pointsLeft(d.stats)) return;
+      d.stats[arg] = vi + 1; render(); return;
+    case 'stat-dec':
+      if (!d || !d.stats[arg]) return;
+      if (d.stats[arg] <= STAT_MIN) return;
+      d.stats[arg] -= 1; render(); return;
+
+    case 'prof-toggle':
+      if (!d) return;
+      var bg2 = byKey(BACKGROUNDS, d.background);
+      if (bg2 && bg2.grants.indexOf(arg) !== -1) return;
+      var at = d.freeProfs.indexOf(arg);
+      if (at !== -1) d.freeProfs.splice(at, 1);
+      else if (d.freeProfs.length < FREE_PROFS) d.freeProfs.push(arg);
+      render(); return;
+    case 'melee':
+      if (!d) return;
+      if (arg !== 'STR' && arg !== 'FIN') return;
+      d.meleeStat = arg;
+      /* Melee's governing stat changed; it may no longer be a legal pick. */
+      render(); return;
+
+    case 'city':
+      if (byKey(CITIES, arg)){ S.city = arg; save(); render(); }
+      return;
+
+    case 'speak':
+      if (!S.ch) return;
+      if (stressState(S.ch).mustStepBack){ S.notice = T('overwhelmedBlock'); render(); return; }
+      var res = witness(S.ch, arg, S.city);
+      if (res.blocked){ S.notice = res.reason; render(); return; }
+      S.ch.stress = clamp(S.ch.stress + res.stress, 0, stressMax(S.ch));
+      S.ch.log.push({ city:res.city, venue:res.venue, hearers:res.hearers, heat:res.heat });
+      S.result = res;
+      save(); go('result'); return;
+
+    case 'congregation':
+      if (!S.ch) return;
+      S.ch.stress = 0; S.notice = T('cleared'); save(); render(); return;
+
+    default: return;
+  }
+}
+
+/* ---------------- 9. router + boot ---------------- */
+
+function focusName(){
+  var el = document.getElementById('nameField');
+  if (!el || !el.focus) return;
+  el.focus();
+  if (el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length);
+}
+
+function stopLetter(){
+  if (S.letterTimer){ clearTimeout(S.letterTimer); S.letterTimer = null; }
+}
+function startLetter(){
+  stopLetter();
+  S.letterShown = S.motion ? 0 : LETTER.length;
+  S.screen = 'letter';
+  render();
+  if (!S.motion) return;
+  var tick = function(){
+    S.letterShown += 2;
+    if (S.letterShown >= LETTER.length){ S.letterShown = LETTER.length; stopLetter(); render(); return; }
+    render();
+    S.letterTimer = setTimeout(tick, SPEEDS[S.speed] || SPEEDS.normal);
+  };
+  S.letterTimer = setTimeout(tick, 420);
+}
+
+function go(screen){
+  if (!SCREENS[screen]) screen = 'menu';
+  if (screen !== 'letter') stopLetter();
+  if (screen === 'settings') S.confirmErase = false;
+  S.screen = screen;
+  render();
+}
+
+function render(){
+  var el = document.getElementById('app');
+  if (!el) return;
+  var fn = SCREENS[S.screen] || SCREENS.menu;
+  el.innerHTML = fn();
+  if (document.body && document.body.classList){
+    if (S.motion) document.body.classList.remove('no-motion');
+    else document.body.classList.add('no-motion');
+  }
+  if (document.documentElement) document.documentElement.lang = S.lang;
+}
+
+function boot(){
+  load();
+  if (document.addEventListener){
+    document.addEventListener('click', function(e){
+      var t = e.target;
+      var el = (t && t.closest) ? t.closest('[data-act]') : null;
+      if (!el) return;
+      var a = el.getAttribute('data-act');
+      if (a === 'set-name') return; /* the input handler owns this one */
+      e.preventDefault();
+      act(a, el.getAttribute('data-arg'));
+    });
+    document.addEventListener('input', function(e){
+      var t = e.target;
+      if (!t || !t.getAttribute) return;
+      if (t.getAttribute('data-act') !== 'set-name') return;
+      act('set-name', t.value);
+    });
+  }
+  S.screen = 'title';
+  render();
+}
+
+/* ---------------- 10. export ---------------- */
+
+root.OW = {
+  STATS:STATS, SKILLS:SKILLS, BACKGROUNDS:BACKGROUNDS, VENUES:VENUES, CITIES:CITIES,
+  TEMPLATES:TEMPLATES, WEALTH:WEALTH, LANG:LANG, LANGUAGES:LANGUAGES, ORIGIN_LANGS:ORIGIN_LANGS,
+  POINT_COST:POINT_COST, POINT_POOL:POINT_POOL, STAT_MIN:STAT_MIN, STAT_MAX:STAT_MAX,
+  PROF_BONUS:PROF_BONUS, FREE_PROFS:FREE_PROFS, WIZ_STEPS:WIZ_STEPS, SCREENS:SCREENS,
+  LETTER:LETTER,
+  mod:mod, clamp:clamp, byKey:byKey, statCost:statCost, pointsSpent:pointsSpent,
+  pointsLeft:pointsLeft, statsLegal:statsLegal, baseStats:baseStats,
+  stressMax:stressMax, stressState:stressState, skillStat:skillStat, skillTotal:skillTotal,
+  isProf:isProf, langsFor:langsFor, fitFor:fitFor, fitReasons:fitReasons,
+  venueAvailable:venueAvailable, witness:witness, d20:d20,
+  makeCharacter:makeCharacter, fromTemplate:fromTemplate, draftToCharacter:draftToCharacter,
+  newDraft:newDraft, wizBlocker:wizBlocker,
+  save:save, load:load, hasSave:hasSave, eraseAll:eraseAll,
+  act:act, go:go, render:render, boot:boot, state:S
+};
+
+boot();
+
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+</body>
+</html>
